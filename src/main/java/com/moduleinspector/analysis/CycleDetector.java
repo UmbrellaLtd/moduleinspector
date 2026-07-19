@@ -21,7 +21,16 @@ import java.util.Set;
 public final class CycleDetector {
 
     public List<Cycle> detect(ComponentGraph graph) {
-        Tarjan tarjan = new Tarjan(graph);
+        return detect(graph, Set.of());
+    }
+
+    /**
+     * Detects cycles, excluding {@code ignoredComponents} from the graph. An ignored
+     * component is treated as if absent: cycles that only exist because they route
+     * through it disappear, while cycles among non-ignored components are still found.
+     */
+    public List<Cycle> detect(ComponentGraph graph, Set<String> ignoredComponents) {
+        Tarjan tarjan = new Tarjan(graph, ignoredComponents);
         List<List<String>> sccs = tarjan.run();
 
         List<Cycle> cycles = new ArrayList<>();
@@ -46,6 +55,7 @@ public final class CycleDetector {
     /** Iterative Tarjan's SCC to avoid deep recursion on large graphs. */
     private static final class Tarjan {
         private final ComponentGraph graph;
+        private final Set<String> ignored;
         private final Map<String, Integer> index = new HashMap<>();
         private final Map<String, Integer> lowlink = new HashMap<>();
         private final Set<String> onStack = new HashSet<>();
@@ -53,22 +63,34 @@ public final class CycleDetector {
         private final List<List<String>> result = new ArrayList<>();
         private int counter = 0;
 
-        Tarjan(ComponentGraph graph) {
+        Tarjan(ComponentGraph graph, Set<String> ignored) {
             this.graph = graph;
+            this.ignored = ignored;
         }
 
         List<List<String>> run() {
             for (String node : graph.components()) {
-                if (!index.containsKey(node)) {
+                if (!ignored.contains(node) && !index.containsKey(node)) {
                     strongConnect(node);
                 }
             }
             return result;
         }
 
+        /** Successors of a node with ignored components filtered out. */
+        private java.util.Iterator<String> successorsOf(String node) {
+            List<String> kept = new ArrayList<>();
+            for (String s : graph.successors(node)) {
+                if (!ignored.contains(s)) {
+                    kept.add(s);
+                }
+            }
+            return kept.iterator();
+        }
+
         private void strongConnect(String start) {
             Deque<Frame> work = new ArrayDeque<>();
-            work.push(new Frame(start, graph.successors(start).iterator()));
+            work.push(new Frame(start, successorsOf(start)));
             index.put(start, counter);
             lowlink.put(start, counter);
             counter++;
@@ -85,7 +107,7 @@ public final class CycleDetector {
                         counter++;
                         stack.push(w);
                         onStack.add(w);
-                        work.push(new Frame(w, graph.successors(w).iterator()));
+                        work.push(new Frame(w, successorsOf(w)));
                     } else if (onStack.contains(w)) {
                         lowlink.put(frame.node, Math.min(lowlink.get(frame.node), index.get(w)));
                     }

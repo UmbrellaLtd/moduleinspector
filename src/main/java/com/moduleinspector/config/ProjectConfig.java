@@ -2,8 +2,12 @@ package com.moduleinspector.config;
 
 import com.moduleinspector.model.Role;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Persisted per-project settings: a display name, the project root path, and the
@@ -17,6 +21,14 @@ public final class ProjectConfig {
     private String name;
     private String rootPath;
     private Map<String, Role> suffixes;
+    // Default to skipping test artifacts. The no-arg constructor below ensures these
+    // initializers run under Gson, so configs persisted before these fields existed
+    // load with the intended defaults.
+    private boolean skipTestDependencies = true;
+    private boolean skipTestHelpers = true;
+    // Components excluded from cycle detection: a cycle that only exists because it routes
+    // through one of these is not reported. They still appear in the module/graph views.
+    private List<String> ignoredComponents = new ArrayList<>();
 
     /** No-arg constructor for Gson. */
     public ProjectConfig() {
@@ -60,5 +72,23 @@ public final class ProjectConfig {
 
     public void setSuffixConfig(SuffixConfig suffixConfig) {
         this.suffixes = new LinkedHashMap<>(suffixConfig.mappings());
+    }
+
+    public ScanOptions scanOptions() {
+        return new ScanOptions(skipTestDependencies, skipTestHelpers);
+    }
+
+    public void setScanOptions(ScanOptions options) {
+        this.skipTestDependencies = options.skipTestDependencies();
+        this.skipTestHelpers = options.skipTestHelpers();
+    }
+
+    /** Components excluded from cycle detection (never {@code null}). */
+    public Set<String> ignoredComponents() {
+        return ignoredComponents == null ? new LinkedHashSet<>() : new LinkedHashSet<>(ignoredComponents);
+    }
+
+    public void setIgnoredComponents(Set<String> components) {
+        this.ignoredComponents = new ArrayList<>(components);
     }
 }

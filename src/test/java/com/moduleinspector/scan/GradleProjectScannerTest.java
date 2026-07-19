@@ -1,5 +1,6 @@
 package com.moduleinspector.scan;
 
+import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
@@ -18,7 +19,9 @@ class GradleProjectScannerTest {
 
     private ProjectModel scanSample() throws Exception {
         Path root = sampleRoot();
-        return new GradleProjectScanner(SuffixConfig.defaults()).scan(root);
+        // These tests verify parsing mechanics, including that test-compile deps are read,
+        // so scan without skipping anything.
+        return new GradleProjectScanner(SuffixConfig.defaults(), new ScanOptions(false, false)).scan(root);
     }
 
     private Path sampleRoot() throws URISyntaxException {

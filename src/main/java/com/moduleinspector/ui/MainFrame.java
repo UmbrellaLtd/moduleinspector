@@ -5,9 +5,11 @@ import com.moduleinspector.analysis.InspectionService;
 import com.moduleinspector.config.AppConfig;
 import com.moduleinspector.config.ConfigStore;
 import com.moduleinspector.config.ProjectConfig;
+import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 
 import javax.swing.BorderFactory;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -21,7 +23,10 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /** Main application window: menu-driven project selection with tabbed inspection views. */
@@ -39,8 +44,14 @@ public class MainFrame extends JFrame {
     private final JMenu recentMenu = new JMenu("Open Recent");
     private final JMenuItem rescanItem = new JMenuItem("Rescan");
     private final JMenuItem configureItem = new JMenuItem("Configure suffixes…");
+    private final JMenuItem ignoreComponentsItem = new JMenuItem("Ignore components…");
+    private final JCheckBoxMenuItem skipTestDepsItem =
+            new JCheckBoxMenuItem("Skip test dependencies", true);
+    private final JCheckBoxMenuItem skipTestHelpersItem =
+            new JCheckBoxMenuItem("Skip test-helper modules", true);
 
     private ProjectConfig currentProject;
+    private final List<String> lastComponentNames = new ArrayList<>();
 
     public MainFrame() {
         super("Module Inspector");
@@ -62,8 +73,7 @@ public class MainFrame extends JFrame {
         status.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
         add(status, BorderLayout.SOUTH);
 
-        rescanItem.setEnabled(false);
-        configureItem.setEnabled(false);
+        setActionsEnabled(false);
         rebuildRecentMenu();
     }
 
@@ -87,12 +97,32 @@ public class MainFrame extends JFrame {
             }
         });
         configureItem.addActionListener(e -> configureSuffixes());
+        ignoreComponentsItem.addActionListener(e -> configureIgnoredComponents());
         project.add(rescanItem);
         project.add(configureItem);
+        project.add(ignoreComponentsItem);
+
+        JMenu options = new JMenu("Options");
+        skipTestDepsItem.addActionListener(e -> applyScanOptions());
+        skipTestHelpersItem.addActionListener(e -> applyScanOptions());
+        options.add(skipTestDepsItem);
+        options.add(skipTestHelpersItem);
 
         bar.add(file);
         bar.add(project);
+        bar.add(options);
         return bar;
+    }
+
+    /** Persists the checkbox state to the current project and re-scans with the new options. */
+    private void applyScanOptions() {
+        if (currentProject == null) {
+            return;
+        }
+        currentProject.setScanOptions(
+                new ScanOptions(skipTestDepsItem.isSelected(), skipTestHelpersItem.isSelected()));
+        configStore.save(appConfig);
+        inspect(currentProject);
     }
 
     /** Opens the given project directory on startup, e.g. when a path is passed on the command line. */
@@ -135,20 +165,26 @@ public class MainFrame extends JFrame {
         this.currentProject = config;
         Path root = Path.of(config.rootPath());
         SuffixConfig suffixConfig = config.suffixConfig();
+        ScanOptions options = config.scanOptions();
+        Set<String> ignored = config.ignoredComponents();
+        skipTestDepsItem.setSelected(options.skipTestDependencies());
+        skipTestHelpersItem.setSelected(options.skipTestHelpers());
         status.setText("Scanning " + root + " …");
-        rescanItem.setEnabled(false);
-        configureItem.setEnabled(false);
+        setActionsEnabled(false);
 
         new SwingWorker<Inspection, Void>() {
             @Override
             protected Inspection doInBackground() throws Exception {
-                return inspectionService.inspect(root, suffixConfig);
+                return inspectionService.inspect(root, suffixConfig, options, ignored);
             }
 
             @Override
             protected void done() {
                 try {
                     Inspection inspection = get();
+                    lastComponentNames.clear();
+                    inspection.model().components()
+                            .forEach(c -> lastComponentNames.add(c.name()));
                     modulesPanel.update(inspection);
                     componentGraphPanel.update(inspection);
                     cyclesPanel.update(inspection);
@@ -166,11 +202,31 @@ public class MainFrame extends JFrame {
                     JOptionPane.showMessageDialog(MainFrame.this,
                             cause.getMessage(), "Scan failed", JOptionPane.ERROR_MESSAGE);
                 } finally {
-                    rescanItem.setEnabled(true);
-                    configureItem.setEnabled(true);
+                    setActionsEnabled(true);
                 }
             }
         }.execute();
+    }
+
+    private void setActionsEnabled(boolean enabled) {
+        rescanItem.setEnabled(enabled);
+        configureItem.setEnabled(enabled);
+        ignoreComponentsItem.setEnabled(enabled);
+        skipTestDepsItem.setEnabled(enabled);
+        skipTestHelpersItem.setEnabled(enabled);
+    }
+
+    private void configureIgnoredComponents() {
+        if (currentProject == null) {
+            return;
+        }
+        Set<String> edited = IgnoredComponentsDialog.edit(
+                this, new LinkedHashSet<>(lastComponentNames), currentProject.ignoredComponents());
+        if (edited != null) {
+            currentProject.setIgnoredComponents(edited);
+            configStore.save(appConfig);
+            inspect(currentProject);
+        }
     }
 
     private void configureSuffixes() {

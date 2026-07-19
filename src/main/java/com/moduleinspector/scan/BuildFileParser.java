@@ -11,7 +11,15 @@ import java.util.regex.Pattern;
  * {@code build.gradle} / {@code build.gradle.kts} file. External library
  * dependencies are ignored entirely.
  *
- * <p>Two forms are recognised:
+ * <p>Only <em>compile-time</em> dependencies are recorded: a project reference is
+ * kept when it is declared under a compile-classpath configuration
+ * ({@code api}, {@code implementation}, {@code compileOnly}, their test/other
+ * source-set variants, …) and skipped when declared under a runtime-only
+ * configuration ({@code runtimeOnly}, {@code testRuntimeOnly}, any
+ * {@code *runtime*} configuration). References whose configuration cannot be
+ * determined are kept, to avoid silently dropping real dependencies.
+ *
+ * <p>Two reference forms are recognised:
  * <ul>
  *   <li>String references — {@code project(':core-api')}, {@code project(path: ':x')},
  *       {@code project(path = ":x")} (Groovy and Kotlin).</li>
@@ -28,28 +36,89 @@ public final class BuildFileParser {
             Pattern.compile("\\bprojects((?:\\.[A-Za-z0-9_]+)+)");
 
     /**
-     * @param buildFileContent   the raw text of a build file
-     * @param accessorToPath     map from type-safe accessor string (e.g. {@code projects.coreApi})
-     *                           to the module's Gradle path, for resolving accessor references
+     * @param buildFileContent      the raw text of a build file
+     * @param accessorToPath        map from type-safe accessor string (e.g. {@code projects.coreApi})
+     *                              to the module's Gradle path, for resolving accessor references
+     * @param skipTestDependencies  when {@code true}, references declared under a test
+     *                              configuration ({@code testImplementation}, …) are skipped
      * @return the Gradle paths of referenced projects (not yet filtered to known modules)
      */
-    public Set<String> parse(String buildFileContent, Map<String, String> accessorToPath) {
+    public Set<String> parse(String buildFileContent, Map<String, String> accessorToPath,
+                             boolean skipTestDependencies) {
         String source = GradleText.stripComments(buildFileContent);
         Set<String> deps = new LinkedHashSet<>();
 
         Matcher strings = PROJECT_STRING.matcher(source);
         while (strings.find()) {
-            deps.add(GradleText.normalizePath(strings.group(1)));
+            if (isKept(precedingConfiguration(source, strings.start()), skipTestDependencies)) {
+                deps.add(GradleText.normalizePath(strings.group(1)));
+            }
         }
 
         Matcher accessors = PROJECT_ACCESSOR.matcher(source);
         while (accessors.find()) {
-            String accessor = "projects" + accessors.group(1);
-            String path = accessorToPath.get(accessor);
-            if (path != null) {
+            String path = accessorToPath.get("projects" + accessors.group(1));
+            if (path != null && isKept(precedingConfiguration(source, accessors.start()), skipTestDependencies)) {
                 deps.add(path);
             }
         }
         return deps;
+    }
+
+    private static boolean isKept(String configuration, boolean skipTestDependencies) {
+        if (isRuntimeConfiguration(configuration)) {
+            return false;
+        }
+        return !(skipTestDependencies && isTestConfiguration(configuration));
+    }
+
+    /**
+     * A configuration belongs to a test source set if its name starts with {@code test}
+     * (e.g. {@code testImplementation}, {@code testCompileOnly}, {@code testFixturesImplementation}).
+     */
+    private static boolean isTestConfiguration(String configuration) {
+        return configuration != null && configuration.toLowerCase().startsWith("test");
+    }
+
+    /**
+     * A configuration is runtime-only if its name contains {@code runtime}
+     * (e.g. {@code runtimeOnly}, {@code testRuntimeOnly}, {@code integrationTestRuntimeOnly}).
+     * An undeterminable configuration ({@code null}) is treated as compile-time so the
+     * reference is not silently dropped.
+     */
+    private static boolean isRuntimeConfiguration(String configuration) {
+        return configuration != null && configuration.toLowerCase().contains("runtime");
+    }
+
+    /**
+     * Finds the dependency-configuration identifier that immediately precedes a project
+     * reference, handling both {@code config project(...)} (Groovy) and
+     * {@code config(project(...))} (Kotlin) forms. Returns {@code null} if no identifier
+     * is found (e.g. the reference is nested in some other expression).
+     */
+    private static String precedingConfiguration(String source, int referenceStart) {
+        int i = referenceStart - 1;
+        i = skipWhitespaceBackwards(source, i);
+        // Kotlin call form: config(project(...)) — step over the opening parenthesis.
+        if (i >= 0 && source.charAt(i) == '(') {
+            i = skipWhitespaceBackwards(source, i - 1);
+        }
+        int end = i;
+        while (i >= 0 && isIdentifierChar(source.charAt(i))) {
+            i--;
+        }
+        return i == end ? null : source.substring(i + 1, end + 1);
+    }
+
+    private static int skipWhitespaceBackwards(String source, int from) {
+        int i = from;
+        while (i >= 0 && Character.isWhitespace(source.charAt(i))) {
+            i--;
+        }
+        return i;
+    }
+
+    private static boolean isIdentifierChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '_';
     }
 }

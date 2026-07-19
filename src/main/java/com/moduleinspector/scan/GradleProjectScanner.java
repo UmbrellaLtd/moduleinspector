@@ -1,8 +1,10 @@
 package com.moduleinspector.scan;
 
+import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
+import com.moduleinspector.model.Role;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,11 +25,13 @@ import java.util.Map;
 public final class GradleProjectScanner {
 
     private final SuffixConfig suffixConfig;
+    private final ScanOptions options;
     private final SettingsParser settingsParser = new SettingsParser();
     private final BuildFileParser buildFileParser = new BuildFileParser();
 
-    public GradleProjectScanner(SuffixConfig suffixConfig) {
+    public GradleProjectScanner(SuffixConfig suffixConfig, ScanOptions options) {
         this.suffixConfig = suffixConfig;
+        this.options = options;
     }
 
     public ProjectModel scan(Path root) throws IOException {
@@ -41,8 +45,11 @@ public final class GradleProjectScanner {
         String settingsContent = Files.readString(settingsFile, StandardCharsets.UTF_8);
         for (String path : settingsParser.parse(settingsContent)) {
             String name = lastSegment(path);
-            Path dir = resolveDirectory(root, path);
             SuffixConfig.Naming naming = suffixConfig.naming(name);
+            if (options.skipTestHelpers() && naming.role() == Role.TESTHELPER) {
+                continue;
+            }
+            Path dir = resolveDirectory(root, path);
             model.addModule(new Module(path, name, dir, naming.component(), naming.suffix(), naming.role()));
         }
 
@@ -54,7 +61,7 @@ public final class GradleProjectScanner {
                 continue;
             }
             String content = Files.readString(buildFile, StandardCharsets.UTF_8);
-            for (String dep : buildFileParser.parse(content, accessorToPath)) {
+            for (String dep : buildFileParser.parse(content, accessorToPath, options.skipTestDependencies())) {
                 if (!dep.equals(module.path()) && model.module(dep) != null) {
                     module.addDependency(dep);
                 }

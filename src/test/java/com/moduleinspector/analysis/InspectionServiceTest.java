@@ -1,5 +1,6 @@
 package com.moduleinspector.analysis;
 
+import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,8 @@ class InspectionServiceTest {
         Path root = Path.of(getClass().getClassLoader()
                 .getResource("sample-project/settings.gradle").toURI()).getParent();
 
-        Inspection inspection = new InspectionService().inspect(root, SuffixConfig.defaults());
+        Inspection inspection = new InspectionService()
+                .inspect(root, SuffixConfig.defaults(), new ScanOptions(false, false), java.util.Set.of());
 
         assertEquals(6, inspection.model().modules().size());
         assertEquals(3, inspection.model().components().size());

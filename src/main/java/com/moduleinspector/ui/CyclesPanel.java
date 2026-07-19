@@ -32,11 +32,17 @@ class CyclesPanel extends JPanel {
         List<Cycle> cycles = inspection.cycles();
         DefaultMutableTreeNode root = new DefaultMutableTreeNode("Component cycles");
 
+        String ignoredNote = inspection.ignoredComponents().isEmpty()
+                ? ""
+                : "  (ignoring " + inspection.ignoredComponents().size() + " component(s): "
+                        + String.join(", ", new java.util.TreeSet<>(inspection.ignoredComponents())) + ")";
+
         if (cycles.isEmpty()) {
-            summary.setText("No component-level cycles found.");
+            summary.setText("No component-level cycles found." + ignoredNote);
             summary.setForeground(new Color(0, 128, 0));
         } else {
-            summary.setText(cycles.size() + " component-level cycle(s) found — these should be broken.");
+            summary.setText(cycles.size() + " component-level cycle(s) found — these should be broken."
+                    + ignoredNote);
             summary.setForeground(Color.RED.darker());
             int i = 1;
             for (Cycle cycle : cycles) {
