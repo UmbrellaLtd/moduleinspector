@@ -17,17 +17,23 @@ java {
 }
 
 dependencies {
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("com.google.code.gson:gson:2.11.0") {
+        // error_prone_annotations are compile-time-only annotations (CLASS retention)
+        // that Gson does not need at runtime; keep them off our classpath.
+        exclude(group = "com.google.errorprone", module = "error_prone_annotations")
+    }
+}
 
-    testImplementation(platform("org.junit:junit-bom:5.10.3"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+testing {
+    suites {
+        val test by getting(JvmTestSuite::class) {
+            useJUnitJupiter("5.10.3")
+        }
+    }
 }
 
 application {
     mainClass = "com.moduleinspector.Main"
-}
-
-tasks.test {
-    useJUnitPlatform()
+    // Safety net against "Can't create offscreen surface" under X pixmap pressure (see Main).
+    applicationDefaultJvmArgs = listOf("-Dsun.java2d.pmoffscreen=false")
 }
