@@ -96,18 +96,4 @@ class AnalysisTest {
         assertEquals(1, violations.size());
         assertEquals(":billing-api", violations.get(0).toPath());
     }
-
-    @Test
-    void warnsWhenNonImplConsumesSpi() {
-        ProjectModel model = model("core-spi", "billing-api", "billing-impl");
-        dep(model, "billing-api", "core-spi");   // api -> spi : WARNING
-        dep(model, "billing-impl", "core-spi");  // impl -> spi : OK
-
-        List<Violation> violations = new RuleValidator().validate(model).stream()
-                .filter(v -> v.rule() == Violation.Rule.SPI_CONSUMED_ONLY_BY_IMPL)
-                .collect(Collectors.toList());
-        assertEquals(1, violations.size());
-        assertEquals(Violation.Severity.WARNING, violations.get(0).severity());
-        assertEquals(":billing-api", violations.get(0).fromPath());
-    }
 }

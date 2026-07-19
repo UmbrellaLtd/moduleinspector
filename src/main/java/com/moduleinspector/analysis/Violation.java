@@ -14,7 +14,6 @@ public record Violation(Rule rule, Severity severity, String fromPath, String to
 
     public enum Rule {
         IMPL_CONSUMED_ONLY_BY_TESTHELPER,
-        DOMAIN_DEPENDS_ONLY_ON_DOMAIN_OR_UTIL,
-        SPI_CONSUMED_ONLY_BY_IMPL
+        DOMAIN_DEPENDS_ONLY_ON_DOMAIN_OR_UTIL
     }
 }

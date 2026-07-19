@@ -13,8 +13,6 @@ import java.util.List;
  *   <li>Only {@code testhelper} modules may depend on an {@code impl} module.</li>
  *   <li>A {@code domain} module may depend only on other {@code domain} modules and
  *       low-level utilities (modules with no known suffix).</li>
- *   <li>An {@code spi} module should be consumed only by {@code impl} modules (its own
- *       component's, or another component's as a controlled exception).</li>
  * </ol>
  */
 public final class RuleValidator {
@@ -30,7 +28,6 @@ public final class RuleValidator {
                 }
                 checkImplConsumers(from, to, violations);
                 checkDomainDependencies(from, to, violations);
-                checkSpiConsumers(from, to, violations);
             }
         }
         return violations;
@@ -55,17 +52,6 @@ public final class RuleValidator {
                     from.path(), to.path(),
                     "domain module " + from.name() + " depends on " + to.name() + " (" + to.role()
                             + "); domain may depend only on domain modules and low-level utilities"));
-        }
-    }
-
-    private void checkSpiConsumers(Module from, Module to, List<Violation> out) {
-        if (to.role() == Role.SPI && from.role() != Role.IMPL) {
-            out.add(new Violation(
-                    Violation.Rule.SPI_CONSUMED_ONLY_BY_IMPL,
-                    Violation.Severity.WARNING,
-                    from.path(), to.path(),
-                    from.name() + " (" + from.role() + ") depends on spi module " + to.name()
-                            + "; spi is normally consumed only by impl modules"));
         }
     }
 }
