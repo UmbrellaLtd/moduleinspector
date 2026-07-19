@@ -43,18 +43,25 @@ public final class SuffixConfig {
     }
 
     /**
-     * Derives the component, suffix and role for a module name. The suffix is the
-     * trailing {@code -}-separated token when it matches a known suffix; otherwise
-     * the whole name is treated as its own component with role {@link Role#UNKNOWN}.
+     * Derives the component, suffix and role for a module name. Each configured suffix is
+     * tested against the name as {@code -<suffix>}, so multi-segment suffixes (e.g.
+     * {@code api-spi-shared}) match; the longest matching suffix wins so that a more
+     * specific suffix takes precedence over a shorter one that also matches. If nothing
+     * matches, the whole name is its own component with role {@link Role#UNKNOWN}.
      */
     public Naming naming(String moduleName) {
-        int dash = moduleName.lastIndexOf('-');
-        if (dash > 0 && dash < moduleName.length() - 1) {
-            String candidate = moduleName.substring(dash + 1);
-            Role role = suffixToRole.get(candidate);
-            if (role != null) {
-                return new Naming(moduleName.substring(0, dash), candidate, role);
+        String bestSuffix = null;
+        for (String suffix : suffixToRole.keySet()) {
+            // Require a non-empty component prefix before "-<suffix>".
+            if (moduleName.length() > suffix.length() + 1 && moduleName.endsWith("-" + suffix)) {
+                if (bestSuffix == null || suffix.length() > bestSuffix.length()) {
+                    bestSuffix = suffix;
+                }
             }
+        }
+        if (bestSuffix != null) {
+            String component = moduleName.substring(0, moduleName.length() - bestSuffix.length() - 1);
+            return new Naming(component, bestSuffix, suffixToRole.get(bestSuffix));
         }
         return new Naming(moduleName, null, Role.UNKNOWN);
     }
