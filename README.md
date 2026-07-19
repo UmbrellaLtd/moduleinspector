@@ -17,11 +17,16 @@ memory, and analyses it.
 - **Component graph** — the module graph collapsed to the component level, with the
   underlying module edges for each component edge.
 - **Cycle detection** — finds component-level cycles (which Gradle does not prevent)
-  and explains each one via the module edges that cause it.
+  and explains each one via the module edges that cause it. Components can be
+  **ignored for cycle detection** (Project → Ignore components…): a cycle that only
+  exists because it routes through an ignored component is not reported, while genuine
+  cycles among other components still are. Ignored components remain in the other views.
 - **Rule validation**:
   - only `testhelper` modules may depend on an `impl` module;
-  - a `domain` module may depend only on other domain modules and low-level utilities;
-  - an `spi` module should be consumed only by `impl` modules.
+  - a `domain` module may depend only on other domain modules and low-level utilities.
+- **Scan options** (Options menu, on by default, persisted per project):
+  - *Skip test dependencies* — ignore project deps declared under `test*` configurations;
+  - *Skip test-helper modules* — exclude `testhelper`-role modules from the model.
 - **Configurable suffixes** per project (defaults: `api`, `impl`, `spi`, `domain`,
   `model`→domain, `testhelper`), persisted to `~/.moduleinspector/config.json`.
 
