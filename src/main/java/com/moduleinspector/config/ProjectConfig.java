@@ -26,6 +26,9 @@ public final class ProjectConfig {
     // load with the intended defaults.
     private boolean skipTestDependencies = true;
     private boolean skipTestHelpers = true;
+    // Source sets treated as test source sets; their configurations (e.g.
+    // integrationTestImplementation) count as test dependencies. Seeded with "test".
+    private List<String> testSourceSets = new ArrayList<>(List.of("test"));
     // Components excluded from cycle detection: a cycle that only exists because it routes
     // through one of these is not reported. They still appear in the module/graph views.
     private List<String> ignoredComponents = new ArrayList<>();
@@ -75,12 +78,16 @@ public final class ProjectConfig {
     }
 
     public ScanOptions scanOptions() {
-        return new ScanOptions(skipTestDependencies, skipTestHelpers);
+        Set<String> sourceSets = (testSourceSets == null || testSourceSets.isEmpty())
+                ? Set.of("test")
+                : new LinkedHashSet<>(testSourceSets);
+        return new ScanOptions(skipTestDependencies, skipTestHelpers, sourceSets);
     }
 
     public void setScanOptions(ScanOptions options) {
         this.skipTestDependencies = options.skipTestDependencies();
         this.skipTestHelpers = options.skipTestHelpers();
+        this.testSourceSets = new ArrayList<>(options.testSourceSets());
     }
 
     /** Components excluded from cycle detection (never {@code null}). */

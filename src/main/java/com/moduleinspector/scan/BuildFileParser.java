@@ -35,22 +35,31 @@ public final class BuildFileParser {
     private static final Pattern PROJECT_ACCESSOR =
             Pattern.compile("\\bprojects((?:\\.[A-Za-z0-9_]+)+)");
 
+    /** Parses using only the default {@code test} source set for test-configuration detection. */
+    public Set<String> parse(String buildFileContent, Map<String, String> accessorToPath,
+                             boolean skipTestDependencies) {
+        return parse(buildFileContent, accessorToPath, skipTestDependencies, Set.of("test"));
+    }
+
     /**
      * @param buildFileContent      the raw text of a build file
      * @param accessorToPath        map from type-safe accessor string (e.g. {@code projects.coreApi})
      *                              to the module's Gradle path, for resolving accessor references
      * @param skipTestDependencies  when {@code true}, references declared under a test
      *                              configuration ({@code testImplementation}, …) are skipped
+     * @param testSourceSets        source-set names whose configurations count as test
+     *                              configurations (a configuration is a test configuration when
+     *                              its name starts with one of these, e.g. {@code integrationTest})
      * @return the Gradle paths of referenced projects (not yet filtered to known modules)
      */
     public Set<String> parse(String buildFileContent, Map<String, String> accessorToPath,
-                             boolean skipTestDependencies) {
+                             boolean skipTestDependencies, Set<String> testSourceSets) {
         String source = GradleText.stripComments(buildFileContent);
         Set<String> deps = new LinkedHashSet<>();
 
         Matcher strings = PROJECT_STRING.matcher(source);
         while (strings.find()) {
-            if (isKept(precedingConfiguration(source, strings.start()), skipTestDependencies)) {
+            if (isKept(precedingConfiguration(source, strings.start()), skipTestDependencies, testSourceSets)) {
                 deps.add(GradleText.normalizePath(strings.group(1)));
             }
         }
@@ -58,26 +67,38 @@ public final class BuildFileParser {
         Matcher accessors = PROJECT_ACCESSOR.matcher(source);
         while (accessors.find()) {
             String path = accessorToPath.get("projects" + accessors.group(1));
-            if (path != null && isKept(precedingConfiguration(source, accessors.start()), skipTestDependencies)) {
+            if (path != null
+                    && isKept(precedingConfiguration(source, accessors.start()), skipTestDependencies, testSourceSets)) {
                 deps.add(path);
             }
         }
         return deps;
     }
 
-    private static boolean isKept(String configuration, boolean skipTestDependencies) {
+    private static boolean isKept(String configuration, boolean skipTestDependencies, Set<String> testSourceSets) {
         if (isRuntimeConfiguration(configuration)) {
             return false;
         }
-        return !(skipTestDependencies && isTestConfiguration(configuration));
+        return !(skipTestDependencies && isTestConfiguration(configuration, testSourceSets));
     }
 
     /**
-     * A configuration belongs to a test source set if its name starts with {@code test}
-     * (e.g. {@code testImplementation}, {@code testCompileOnly}, {@code testFixturesImplementation}).
+     * A configuration belongs to a test source set when its (lower-cased) name starts with the
+     * (lower-cased) name of one of the configured test source sets — e.g. source set {@code test}
+     * matches {@code testImplementation}, and {@code integrationTest} matches
+     * {@code integrationTestImplementation}.
      */
-    private static boolean isTestConfiguration(String configuration) {
-        return configuration != null && configuration.toLowerCase().startsWith("test");
+    private static boolean isTestConfiguration(String configuration, Set<String> testSourceSets) {
+        if (configuration == null) {
+            return false;
+        }
+        String lower = configuration.toLowerCase();
+        for (String sourceSet : testSourceSets) {
+            if (!sourceSet.isBlank() && lower.startsWith(sourceSet.toLowerCase())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

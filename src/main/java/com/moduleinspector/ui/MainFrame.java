@@ -49,6 +49,7 @@ public class MainFrame extends JFrame {
             new JCheckBoxMenuItem("Skip test dependencies", true);
     private final JCheckBoxMenuItem skipTestHelpersItem =
             new JCheckBoxMenuItem("Skip test-helper modules", true);
+    private final JMenuItem testSourceSetsItem = new JMenuItem("Test source sets…");
 
     private ProjectConfig currentProject;
     private final List<String> lastComponentNames = new ArrayList<>();
@@ -105,8 +106,11 @@ public class MainFrame extends JFrame {
         JMenu options = new JMenu("Options");
         skipTestDepsItem.addActionListener(e -> applyScanOptions());
         skipTestHelpersItem.addActionListener(e -> applyScanOptions());
+        testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
         options.add(skipTestDepsItem);
         options.add(skipTestHelpersItem);
+        options.addSeparator();
+        options.add(testSourceSetsItem);
 
         bar.add(file);
         bar.add(project);
@@ -119,10 +123,26 @@ public class MainFrame extends JFrame {
         if (currentProject == null) {
             return;
         }
-        currentProject.setScanOptions(
-                new ScanOptions(skipTestDepsItem.isSelected(), skipTestHelpersItem.isSelected()));
+        // Preserve the configured test source sets when toggling the checkboxes.
+        Set<String> testSourceSets = currentProject.scanOptions().testSourceSets();
+        currentProject.setScanOptions(new ScanOptions(
+                skipTestDepsItem.isSelected(), skipTestHelpersItem.isSelected(), testSourceSets));
         configStore.save(appConfig);
         inspect(currentProject);
+    }
+
+    private void configureTestSourceSets() {
+        if (currentProject == null) {
+            return;
+        }
+        ScanOptions current = currentProject.scanOptions();
+        Set<String> edited = TestSourceSetsDialog.edit(this, current.testSourceSets());
+        if (edited != null) {
+            currentProject.setScanOptions(new ScanOptions(
+                    current.skipTestDependencies(), current.skipTestHelpers(), edited));
+            configStore.save(appConfig);
+            inspect(currentProject);
+        }
     }
 
     /** Opens the given project directory on startup, e.g. when a path is passed on the command line. */
@@ -214,6 +234,7 @@ public class MainFrame extends JFrame {
         ignoreComponentsItem.setEnabled(enabled);
         skipTestDepsItem.setEnabled(enabled);
         skipTestHelpersItem.setEnabled(enabled);
+        testSourceSetsItem.setEnabled(enabled);
     }
 
     private void configureIgnoredComponents() {

@@ -63,6 +63,24 @@ class BuildFileParserTest {
     }
 
     @Test
+    void recognisesConfiguredExtraTestSourceSets() {
+        String content = """
+                dependencies {
+                    implementation project(':a-api')
+                    integrationTestImplementation project(':b-testhelper')
+                    functionalTestImplementation(project(":c-api"))
+                }
+                """;
+        // Default (only "test"): integrationTest/functionalTest are NOT test configs, so kept.
+        assertEquals(Set.of(":a-api", ":b-testhelper", ":c-api"),
+                parser.parse(content, accessors, true, Set.of("test")));
+
+        // Adding the extra source sets makes their deps count as test deps and get skipped.
+        assertEquals(Set.of(":a-api"),
+                parser.parse(content, accessors, true, Set.of("test", "integrationTest", "functionalTest")));
+    }
+
+    @Test
     void handlesKotlinCallFormForBothConfigs() {
         Set<String> deps = parse("""
                 dependencies {

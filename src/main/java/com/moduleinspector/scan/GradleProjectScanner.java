@@ -61,7 +61,8 @@ public final class GradleProjectScanner {
                 continue;
             }
             String content = Files.readString(buildFile, StandardCharsets.UTF_8);
-            for (String dep : buildFileParser.parse(content, accessorToPath, options.skipTestDependencies())) {
+            for (String dep : buildFileParser.parse(content, accessorToPath,
+                    options.skipTestDependencies(), options.testSourceSets())) {
                 if (!dep.equals(module.path()) && model.module(dep) != null) {
                     module.addDependency(dep);
                 }
