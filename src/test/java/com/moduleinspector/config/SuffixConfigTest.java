@@ -1,0 +1,49 @@
+package com.moduleinspector.config;
+
+import com.moduleinspector.model.Role;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class SuffixConfigTest {
+
+    private final SuffixConfig config = SuffixConfig.defaults();
+
+    @Test
+    void derivesComponentAndRoleForKnownSuffix() {
+        SuffixConfig.Naming naming = config.naming("core-api");
+        assertEquals("core", naming.component());
+        assertEquals("api", naming.suffix());
+        assertEquals(Role.API, naming.role());
+    }
+
+    @Test
+    void modelSuffixMapsToDomainRole() {
+        SuffixConfig.Naming naming = config.naming("billing-model");
+        assertEquals("billing", naming.component());
+        assertEquals(Role.DOMAIN, naming.role());
+    }
+
+    @Test
+    void multiSegmentComponentNameKeepsPrefix() {
+        SuffixConfig.Naming naming = config.naming("foo-bar-impl");
+        assertEquals("foo-bar", naming.component());
+        assertEquals(Role.IMPL, naming.role());
+    }
+
+    @Test
+    void unknownSuffixIsTreatedAsStandaloneUtility() {
+        SuffixConfig.Naming naming = config.naming("commons-lang3");
+        assertEquals("commons-lang3", naming.component());
+        assertNull(naming.suffix());
+        assertEquals(Role.UNKNOWN, naming.role());
+    }
+
+    @Test
+    void nameWithoutDashIsUnknown() {
+        SuffixConfig.Naming naming = config.naming("utils");
+        assertEquals("utils", naming.component());
+        assertEquals(Role.UNKNOWN, naming.role());
+    }
+}

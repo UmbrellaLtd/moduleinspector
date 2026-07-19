@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(':core-api')
+    implementation project(path: ':core-domain')
+    // external dependency must be ignored:
+    implementation 'com.google.guava:guava:33.0.0-jre'
+    testImplementation project(':commons')
+}

@@ -1,0 +1,10 @@
+rootProject.name = 'sample'
+
+// A commented-out include that must be ignored:
+// include ':ghost-api'
+
+include ':core-api'
+include ':core-impl'
+include ':core-domain'
+include ':billing-api', ':billing-impl'
+include ':commons'

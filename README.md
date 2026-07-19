@@ -1,0 +1,47 @@
+# Module Inspector
+
+A standalone Swing application for inspecting the internal structure of another
+application built from many Gradle projects.
+
+Each Gradle project is a **module** named `<component>-<suffix>` (e.g. `core-api`,
+`core-impl`). Modules sharing a base name form a **component** (`core`). The
+inspector scans the target's build files, builds the module dependency graph in
+memory, and analyses it.
+
+## Features
+
+- **Scan** `settings.gradle(.kts)` and each `build.gradle(.kts)` (Groovy & Kotlin
+  DSL, string `project(...)` refs and type-safe `projects.*` accessors). Only
+  internal project dependencies are considered; external libraries are ignored.
+- **Modules** browser — components, modules, their dependencies and dependents.
+- **Component graph** — the module graph collapsed to the component level, with the
+  underlying module edges for each component edge.
+- **Cycle detection** — finds component-level cycles (which Gradle does not prevent)
+  and explains each one via the module edges that cause it.
+- **Rule validation**:
+  - only `testhelper` modules may depend on an `impl` module;
+  - a `domain` module may depend only on other domain modules and low-level utilities;
+  - an `spi` module should be consumed only by `impl` modules.
+- **Configurable suffixes** per project (defaults: `api`, `impl`, `spi`, `domain`,
+  `model`→domain, `testhelper`), persisted to `~/.moduleinspector/config.json`.
+
+## Requirements
+
+- Java 21 (the Gradle toolchain will locate a matching JDK)
+
+## Build & run
+
+```bash
+./gradlew run                              # launch the UI
+./gradlew run --args="/path/to/project"    # launch and open a project immediately
+./gradlew test                             # run the test suite
+./gradlew installDist                      # produce a runnable distribution under build/install
+```
+
+## Notes / current limitations
+
+- Module directories are resolved using Gradle's default layout; custom
+  `projectDir` assignments in `settings.gradle` are not yet honoured.
+- Parsing is static/heuristic — dynamically computed includes or dependencies are
+  not evaluated.
+- The graphs are presented as trees rather than a rendered node graph.
