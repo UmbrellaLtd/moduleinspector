@@ -1,5 +1,6 @@
 plugins {
     application
+    idea
 }
 
 group = "com.moduleinspector"
