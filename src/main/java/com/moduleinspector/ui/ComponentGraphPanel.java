@@ -4,9 +4,14 @@ import com.moduleinspector.analysis.ComponentGraph;
 import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.analysis.ModuleEdge;
 
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import javax.swing.JTree;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
@@ -17,12 +22,15 @@ import java.util.List;
 /**
  * Shows the collapsed component dependency graph as a tree. In the default (forward) direction
  * each component lists the components it depends on; in the reversed direction each component
- * lists the components that depend on it.
+ * lists the components that depend on it. A filter field restricts the top-level component nodes
+ * to those whose name contains the entered text (case-insensitive).
  */
 class ComponentGraphPanel extends JPanel {
 
     private final JTree tree = new JTree(new DefaultMutableTreeNode("No project loaded"));
+    private final JTextField filterField = new JTextField();
     private final boolean reversed;
+    private Inspection inspection;
 
     ComponentGraphPanel() {
         this(false);
@@ -31,19 +39,62 @@ class ComponentGraphPanel extends JPanel {
     ComponentGraphPanel(boolean reversed) {
         super(new BorderLayout());
         this.reversed = reversed;
+
+        JPanel filterBar = new JPanel(new BorderLayout(6, 0));
+        filterBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        filterBar.add(new JLabel("Filter components:"), BorderLayout.WEST);
+        filterBar.add(filterField, BorderLayout.CENTER);
+        filterField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                rebuild();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                rebuild();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                rebuild();
+            }
+        });
+
+        add(filterBar, BorderLayout.NORTH);
         add(new JScrollPane(tree), BorderLayout.CENTER);
     }
 
     void update(Inspection inspection) {
-        ComponentGraph graph = inspection.componentGraph();
-        String rootLabel = (reversed ? "Reversed component graph" : "Component graph")
-                + " (" + graph.components().size() + " components)";
-        DefaultMutableTreeNode root = new DefaultMutableTreeNode(rootLabel);
+        this.inspection = inspection;
+        rebuild();
+    }
 
+    private void rebuild() {
+        if (inspection == null) {
+            tree.setModel(new DefaultTreeModel(new DefaultMutableTreeNode("No project loaded")));
+            return;
+        }
+        ComponentGraph graph = inspection.componentGraph();
+        String filter = filterField.getText().trim().toLowerCase();
         String arrow = reversed ? "←" : "→";
+
         List<String> components = new ArrayList<>(graph.components());
         components.sort(String::compareToIgnoreCase);
+        List<String> matching = new ArrayList<>();
         for (String component : components) {
+            if (filter.isEmpty() || component.toLowerCase().contains(filter)) {
+                matching.add(component);
+            }
+        }
+
+        String rootLabel = (reversed ? "Reversed component graph" : "Component graph") + " ("
+                + (filter.isEmpty()
+                        ? components.size() + " components)"
+                        : matching.size() + " of " + components.size() + " components)");
+        DefaultMutableTreeNode root = new DefaultMutableTreeNode(rootLabel);
+
+        for (String component : matching) {
             List<String> related = new ArrayList<>(
                     reversed ? graph.predecessors(component) : graph.successors(component));
             related.sort(String::compareToIgnoreCase);
