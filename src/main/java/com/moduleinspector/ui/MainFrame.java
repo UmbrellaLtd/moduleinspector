@@ -38,6 +38,7 @@ public class MainFrame extends JFrame {
 
     private final ModulesPanel modulesPanel = new ModulesPanel();
     private final ComponentGraphPanel componentGraphPanel = new ComponentGraphPanel();
+    private final ComponentGraphPanel reversedComponentGraphPanel = new ComponentGraphPanel(true);
     private final CyclesPanel cyclesPanel = new CyclesPanel();
     private final ViolationsPanel violationsPanel = new ViolationsPanel();
     private final JLabel status = new JLabel("Open a Gradle project to begin.");
@@ -67,6 +68,7 @@ public class MainFrame extends JFrame {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Modules", modulesPanel);
         tabs.addTab("Component graph", componentGraphPanel);
+        tabs.addTab("Reversed component graph", reversedComponentGraphPanel);
         tabs.addTab("Cycles", cyclesPanel);
         tabs.addTab("Violations", violationsPanel);
         add(tabs, BorderLayout.CENTER);
@@ -207,6 +209,7 @@ public class MainFrame extends JFrame {
                             .forEach(c -> lastComponentNames.add(c.name()));
                     modulesPanel.update(inspection);
                     componentGraphPanel.update(inspection);
+                    reversedComponentGraphPanel.update(inspection);
                     cyclesPanel.update(inspection);
                     violationsPanel.update(inspection);
                     setTitle("Module Inspector — " + config.name());

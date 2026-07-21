@@ -15,7 +15,8 @@ memory, and analyses it.
   internal project dependencies are considered; external libraries are ignored.
 - **Modules** browser — components, modules, their dependencies and dependents.
 - **Component graph** — the module graph collapsed to the component level, with the
-  underlying module edges for each component edge.
+  underlying module edges for each component edge. A **Reversed component graph** view
+  lists, for each component, the components that depend on it.
 - **Cycle detection** — finds component-level cycles (which Gradle does not prevent)
   and explains each one via the module edges that cause it. Components can be
   **ignored for cycle detection** (Project → Ignore components…): a cycle that only

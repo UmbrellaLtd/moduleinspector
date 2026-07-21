@@ -14,36 +14,54 @@ import java.awt.BorderLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shows the collapsed component dependency graph as a tree: each component and what it depends on. */
+/**
+ * Shows the collapsed component dependency graph as a tree. In the default (forward) direction
+ * each component lists the components it depends on; in the reversed direction each component
+ * lists the components that depend on it.
+ */
 class ComponentGraphPanel extends JPanel {
 
     private final JTree tree = new JTree(new DefaultMutableTreeNode("No project loaded"));
+    private final boolean reversed;
 
     ComponentGraphPanel() {
+        this(false);
+    }
+
+    ComponentGraphPanel(boolean reversed) {
         super(new BorderLayout());
+        this.reversed = reversed;
         add(new JScrollPane(tree), BorderLayout.CENTER);
     }
 
     void update(Inspection inspection) {
         ComponentGraph graph = inspection.componentGraph();
-        DefaultMutableTreeNode root = new DefaultMutableTreeNode(
-                "Component graph (" + graph.components().size() + " components)");
+        String rootLabel = (reversed ? "Reversed component graph" : "Component graph")
+                + " (" + graph.components().size() + " components)";
+        DefaultMutableTreeNode root = new DefaultMutableTreeNode(rootLabel);
 
+        String arrow = reversed ? "←" : "→";
         List<String> components = new ArrayList<>(graph.components());
         components.sort(String::compareToIgnoreCase);
         for (String component : components) {
-            List<String> targets = new ArrayList<>(graph.successors(component));
-            targets.sort(String::compareToIgnoreCase);
+            List<String> related = new ArrayList<>(
+                    reversed ? graph.predecessors(component) : graph.successors(component));
+            related.sort(String::compareToIgnoreCase);
+
             DefaultMutableTreeNode compNode = new DefaultMutableTreeNode(
-                    component + "  → " + targets.size() + " component(s)");
-            for (String target : targets) {
-                List<ModuleEdge> causes = graph.causes(component, target);
-                DefaultMutableTreeNode targetNode = new DefaultMutableTreeNode(
-                        "→ " + target + "  (" + causes.size() + " module edge(s))");
+                    component + "  " + arrow + " " + related.size() + " component(s)");
+            for (String other : related) {
+                // Forward: this component depends on `other`  (edge component -> other).
+                // Reversed: `other` depends on this component (edge other -> component).
+                List<ModuleEdge> causes = reversed
+                        ? graph.causes(other, component)
+                        : graph.causes(component, other);
+                DefaultMutableTreeNode otherNode = new DefaultMutableTreeNode(
+                        arrow + " " + other + "  (" + causes.size() + " module edge(s))");
                 for (ModuleEdge cause : causes) {
-                    targetNode.add(new DefaultMutableTreeNode(cause.toString()));
+                    otherNode.add(new DefaultMutableTreeNode(cause.toString()));
                 }
-                compNode.add(targetNode);
+                compNode.add(otherNode);
             }
             root.add(compNode);
         }
