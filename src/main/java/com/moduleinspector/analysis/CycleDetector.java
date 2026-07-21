@@ -2,6 +2,7 @@ package com.moduleinspector.analysis;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,9 +48,65 @@ public final class CycleDetector {
                     }
                 }
             }
-            cycles.add(new Cycle(List.copyOf(scc), edges));
+            List<ModuleEdge> path = orderedPath(scc, members, graph);
+            cycles.add(new Cycle(List.copyOf(scc), edges, path));
         }
         return cycles;
+    }
+
+    /**
+     * Builds one representative closed walk around the cycle: an ordered list of module edges
+     * starting and ending at the first component. Uses a breadth-first search (from the start
+     * component, restricted to the cycle's members) to find a shortest path to some component
+     * that links back to the start, then closes the loop. This is O(V + E) and iterative, so it
+     * is safe on large, densely connected components — the representative for each component hop
+     * is the first module edge between the two components.
+     */
+    private static List<ModuleEdge> orderedPath(List<String> scc, Set<String> members, ComponentGraph graph) {
+        String start = scc.get(0);
+        Map<String, String> parent = new HashMap<>();
+        parent.put(start, null);
+        Deque<String> queue = new ArrayDeque<>();
+        queue.add(start);
+
+        String closing = null; // a reachable component with an edge back to start
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            if (!current.equals(start) && graph.successors(current).contains(start)) {
+                closing = current;
+                break;
+            }
+            for (String next : graph.successors(current)) {
+                if (members.contains(next) && !parent.containsKey(next)) {
+                    parent.put(next, current);
+                    queue.add(next);
+                }
+            }
+        }
+        if (closing == null) {
+            return List.of(); // no cycle through start (should not happen within an SCC)
+        }
+
+        // Reconstruct start -> ... -> closing, then add the closing -> start hop.
+        List<String> components = new ArrayList<>();
+        for (String c = closing; c != null; c = parent.get(c)) {
+            components.add(c);
+        }
+        Collections.reverse(components);
+
+        List<ModuleEdge> path = new ArrayList<>();
+        for (int i = 0; i + 1 < components.size(); i++) {
+            addRepresentative(graph, components.get(i), components.get(i + 1), path);
+        }
+        addRepresentative(graph, closing, start, path);
+        return path;
+    }
+
+    private static void addRepresentative(ComponentGraph graph, String from, String to, List<ModuleEdge> path) {
+        List<ModuleEdge> causes = graph.causes(from, to);
+        if (!causes.isEmpty()) {
+            path.add(causes.get(0));
+        }
     }
 
     /** Iterative Tarjan's SCC to avoid deep recursion on large graphs. */
