@@ -5,6 +5,7 @@ import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.analysis.ModuleEdge;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -40,10 +41,14 @@ class ComponentGraphPanel extends JPanel {
         super(new BorderLayout());
         this.reversed = reversed;
 
+        JButton clearButton = new JButton("Clear");
+        clearButton.addActionListener(e -> filterField.setText(""));
+
         JPanel filterBar = new JPanel(new BorderLayout(6, 0));
         filterBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         filterBar.add(new JLabel("Filter components:"), BorderLayout.WEST);
         filterBar.add(filterField, BorderLayout.CENTER);
+        filterBar.add(clearButton, BorderLayout.EAST);
         filterField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
