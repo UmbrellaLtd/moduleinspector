@@ -101,18 +101,17 @@ public class MainFrame extends JFrame {
         });
         configureItem.addActionListener(e -> configureSuffixes());
         ignoreComponentsItem.addActionListener(e -> configureIgnoredComponents());
+        testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
         project.add(rescanItem);
         project.add(configureItem);
         project.add(ignoreComponentsItem);
+        project.add(testSourceSetsItem);
 
         JMenu options = new JMenu("Options");
         skipTestDepsItem.addActionListener(e -> applyScanOptions());
         skipTestHelpersItem.addActionListener(e -> applyScanOptions());
-        testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
         options.add(skipTestDepsItem);
         options.add(skipTestHelpersItem);
-        options.addSeparator();
-        options.add(testSourceSetsItem);
 
         bar.add(file);
         bar.add(project);

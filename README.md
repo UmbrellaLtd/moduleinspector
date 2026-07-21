@@ -28,12 +28,14 @@ memory, and analyses it.
   - a `domain` module may depend only on other domain modules and low-level utilities.
 - **Scan options** (Options menu, on by default, persisted per project):
   - *Skip test dependencies* — ignore project deps declared under a test configuration;
-  - *Skip test-helper modules* — exclude `testhelper`-role modules from the model;
-  - *Test source sets* — the source-set names whose configurations count as test
+  - *Skip test-helper modules* — exclude `testhelper`-role modules from the model.
+- **Per-project settings** (Project menu, persisted to `~/.moduleinspector/config.json`):
+  - *Configure suffixes* — the suffix→role mappings (defaults: `api`, `impl`, `spi`,
+    `domain`, `model`→domain, `testhelper`);
+  - *Ignore components* — components excluded from cycle detection;
+  - *Test source sets* — source-set names whose configurations count as test
     (seeded with `test`; add e.g. `integrationTest` so `integrationTestImplementation`
     deps are treated as test dependencies).
-- **Configurable suffixes** per project (defaults: `api`, `impl`, `spi`, `domain`,
-  `model`→domain, `testhelper`), persisted to `~/.moduleinspector/config.json`.
 
 ## Requirements
 
