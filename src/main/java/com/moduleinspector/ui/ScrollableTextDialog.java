@@ -16,6 +16,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Toolkit;
 import java.awt.Window;
+import java.awt.datatransfer.StringSelection;
 
 /**
  * A modal, resizable dialog that shows monospaced read-only text. Its initial size fits the
@@ -40,9 +41,13 @@ final class ScrollableTextDialog {
         dialog.setResizable(true);
         dialog.getContentPane().add(scroll, BorderLayout.CENTER);
 
+        JButton copy = new JButton("Copy");
+        copy.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard()
+                .setContents(new StringSelection(text), null));
         JButton close = new JButton("Close");
         close.addActionListener(e -> dialog.dispose());
         JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        south.add(copy);
         south.add(close);
         dialog.getContentPane().add(south, BorderLayout.SOUTH);
 

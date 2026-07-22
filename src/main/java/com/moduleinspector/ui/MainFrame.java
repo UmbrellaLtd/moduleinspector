@@ -108,12 +108,15 @@ public class MainFrame extends JFrame {
         testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
         JMenuItem importConfigItem = new JMenuItem("Import config…"); // always enabled
         importConfigItem.addActionListener(e -> importConfig());
+        JMenuItem viewConfigItem = new JMenuItem("View config…"); // always enabled
+        viewConfigItem.addActionListener(e -> viewConfig());
         project.add(rescanItem);
         project.add(configureItem);
         project.add(ignoreComponentsItem);
         project.add(testSourceSetsItem);
         project.addSeparator();
         project.add(importConfigItem);
+        project.add(viewConfigItem);
 
         JMenu options = new JMenu("Options");
         skipTestDepsItem.addActionListener(e -> applyScanOptions());
@@ -151,6 +154,11 @@ public class MainFrame extends JFrame {
             status.setText("Configuration imported: " + appConfig.projects().size()
                     + " project(s). Open one from File → Open Recent.");
         });
+    }
+
+    private void viewConfig() {
+        ScrollableTextDialog.show(this, "Configuration — " + configStore.configFile(),
+                configStore.toJson(appConfig));
     }
 
     private void configureTestSourceSets() {

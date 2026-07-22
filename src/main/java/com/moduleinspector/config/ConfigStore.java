@@ -43,6 +43,11 @@ public final class ConfigStore {
         return GSON.fromJson(json, AppConfig.class);
     }
 
+    /** Serialises a configuration to pretty-printed JSON (the same format written to disk). */
+    public String toJson(AppConfig config) {
+        return GSON.toJson(config);
+    }
+
     public AppConfig load() {
         if (!Files.isRegularFile(configFile)) {
             return new AppConfig();

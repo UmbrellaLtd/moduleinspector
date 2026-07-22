@@ -49,7 +49,8 @@ memory, and analyses it.
     (seeded with `test`; add e.g. `integrationTest` so `integrationTestImplementation`
     deps are treated as test dependencies).
   - *Import config* — paste configuration JSON and save it (with an overwrite confirmation
-    when a configuration already exists).
+    when a configuration already exists);
+  - *View config* — a read-only view of the current configuration JSON, with a Copy button.
 
 ## Requirements
 
