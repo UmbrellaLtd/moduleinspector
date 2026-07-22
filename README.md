@@ -15,7 +15,9 @@ memory, and analyses it.
   internal project dependencies are considered; external libraries are ignored.
 - **Module dependencies** — each module and the modules it depends on; a **Reversed module
   dependencies** view lists, for each module, the modules that depend on it. Both have a
-  filter field that restricts the top-level modules by case-insensitive substring match.
+  filter field that restricts the top-level modules by case-insensitive substring match, and
+  an *Include transitive* checkbox (off by default) that additionally lists transitively
+  reached modules in italic (direct ones stay in normal font).
 - **Components** browser — components, their modules, and each module's dependencies and
   dependents, with a
   filter field that restricts the tree to modules whose name matches (case-insensitive
@@ -23,7 +25,8 @@ memory, and analyses it.
 - **Component dependencies** — the module graph collapsed to the component level, with the
   underlying module edges for each component edge. A **Reversed component dependencies** view
   lists, for each component, the components that depend on it. Both views have a filter
-  field that restricts the top-level components by case-insensitive substring match.
+  field that restricts the top-level components by case-insensitive substring match, and the
+  same *Include transitive* checkbox (transitive components shown in italic).
 - **Cycle detection** — finds component-level cycles (which Gradle does not prevent)
   and explains each one via the module edges that cause it. Components can be
   **ignored for cycle detection** (Project → Ignore components…): a cycle that only

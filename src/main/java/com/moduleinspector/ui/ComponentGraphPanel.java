@@ -6,6 +6,7 @@ import com.moduleinspector.analysis.ModuleEdge;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -17,19 +18,24 @@ import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Shows the collapsed component dependency graph as a tree. In the default (forward) direction
  * each component lists the components it depends on; in the reversed direction each component
  * lists the components that depend on it. A filter field restricts the top-level component nodes
- * to those whose name contains the entered text (case-insensitive).
+ * to those whose name contains the entered text (case-insensitive). When "Include transitive" is
+ * checked, transitively reached components are also listed (in italic) alongside the direct ones.
  */
 class ComponentGraphPanel extends JPanel {
 
     private final JTree tree = new JTree(new DefaultMutableTreeNode("No project loaded"));
     private final JTextField filterField = new JTextField();
+    private final JCheckBox includeTransitive = new JCheckBox("Include transitive");
     private final boolean reversed;
     private Inspection inspection;
 
@@ -40,15 +46,21 @@ class ComponentGraphPanel extends JPanel {
     ComponentGraphPanel(boolean reversed) {
         super(new BorderLayout());
         this.reversed = reversed;
+        tree.setCellRenderer(new DependencyTreeCellRenderer());
 
         JButton clearButton = new JButton("Clear");
         clearButton.addActionListener(e -> filterField.setText(""));
+        includeTransitive.addActionListener(e -> rebuild());
+
+        JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        east.add(includeTransitive);
+        east.add(clearButton);
 
         JPanel filterBar = new JPanel(new BorderLayout(6, 0));
         filterBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         filterBar.add(new JLabel("Filter components:"), BorderLayout.WEST);
         filterBar.add(filterField, BorderLayout.CENTER);
-        filterBar.add(clearButton, BorderLayout.EAST);
+        filterBar.add(east, BorderLayout.EAST);
         filterField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -82,6 +94,7 @@ class ComponentGraphPanel extends JPanel {
         }
         ComponentGraph graph = inspection.componentGraph();
         String filter = filterField.getText().trim().toLowerCase();
+        boolean transitive = includeTransitive.isSelected();
         String arrow = reversed ? "←" : "→";
 
         List<String> components = new ArrayList<>(graph.components());
@@ -100,28 +113,44 @@ class ComponentGraphPanel extends JPanel {
         DefaultMutableTreeNode root = new DefaultMutableTreeNode(rootLabel);
 
         for (String component : matching) {
-            List<String> related = new ArrayList<>(
-                    reversed ? graph.predecessors(component) : graph.successors(component));
-            related.sort(String::compareToIgnoreCase);
+            List<String> direct = sorted(reversed ? graph.predecessors(component) : graph.successors(component));
+            List<String> transitiveOnly = transitive
+                    ? sorted(minus(reversed ? graph.transitivePredecessors(component)
+                            : graph.transitiveSuccessors(component), direct, component))
+                    : List.of();
 
             DefaultMutableTreeNode compNode = new DefaultMutableTreeNode(
-                    component + "  " + arrow + " " + related.size() + " component(s)");
-            for (String other : related) {
-                // Forward: this component depends on `other`  (edge component -> other).
-                // Reversed: `other` depends on this component (edge other -> component).
-                List<ModuleEdge> causes = reversed
-                        ? graph.causes(other, component)
-                        : graph.causes(component, other);
+                    component + "  " + arrow + " " + (direct.size() + transitiveOnly.size()) + " component(s)");
+            for (String other : direct) {
+                // Forward: this component depends on `other`; reversed: `other` depends on this one.
+                List<ModuleEdge> causes = reversed ? graph.causes(other, component) : graph.causes(component, other);
                 DefaultMutableTreeNode otherNode = new DefaultMutableTreeNode(
-                        arrow + " " + other + "  (" + causes.size() + " module edge(s))");
+                        new DependencyRef(arrow + " " + other + "  (" + causes.size() + " module edge(s))", false));
                 for (ModuleEdge cause : causes) {
                     otherNode.add(new DefaultMutableTreeNode(cause.toString()));
                 }
                 compNode.add(otherNode);
             }
+            for (String other : transitiveOnly) {
+                compNode.add(new DefaultMutableTreeNode(
+                        new DependencyRef(arrow + " " + other + "  (transitive)", true)));
+            }
             root.add(compNode);
         }
         tree.setModel(new DefaultTreeModel(root));
         tree.expandPath(new TreePath(root.getPath()));
+    }
+
+    private static List<String> minus(Set<String> all, List<String> direct, String self) {
+        List<String> result = new ArrayList<>(all);
+        result.removeAll(direct);
+        result.remove(self);
+        return result;
+    }
+
+    private static List<String> sorted(Collection<String> values) {
+        List<String> list = new ArrayList<>(values);
+        list.sort(String::compareToIgnoreCase);
+        return list;
     }
 }

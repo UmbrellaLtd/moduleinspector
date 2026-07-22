@@ -1,11 +1,13 @@
 package com.moduleinspector.ui;
 
+import com.moduleinspector.analysis.GraphClosure;
 import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -17,35 +19,47 @@ import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Lists every module as a tree. In the default (forward) direction each module lists the
  * modules it depends on; in the reversed direction each module lists the modules that depend
  * on it. A filter field restricts the top-level module nodes to those whose name contains the
- * entered text (case-insensitive), matching the component-dependency tabs.
+ * entered text (case-insensitive). When "Include transitive" is checked, transitively reached
+ * modules are also listed (in italic) in addition to the direct ones (in normal font).
  */
 class ModuleDependencyPanel extends JPanel {
 
     private final JTree tree = new JTree(new DefaultMutableTreeNode("No project loaded"));
     private final JTextField filterField = new JTextField();
+    private final JCheckBox includeTransitive = new JCheckBox("Include transitive");
     private final boolean reversed;
     private ProjectModel model;
 
     ModuleDependencyPanel(boolean reversed) {
         super(new BorderLayout());
         this.reversed = reversed;
+        tree.setCellRenderer(new DependencyTreeCellRenderer());
 
         JButton clearButton = new JButton("Clear");
         clearButton.addActionListener(e -> filterField.setText(""));
+        includeTransitive.addActionListener(e -> rebuild());
+
+        JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        east.add(includeTransitive);
+        east.add(clearButton);
+
         JPanel filterBar = new JPanel(new BorderLayout(6, 0));
         filterBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         filterBar.add(new JLabel("Filter modules:"), BorderLayout.WEST);
         filterBar.add(filterField, BorderLayout.CENTER);
-        filterBar.add(clearButton, BorderLayout.EAST);
+        filterBar.add(east, BorderLayout.EAST);
         filterField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -78,6 +92,7 @@ class ModuleDependencyPanel extends JPanel {
             return;
         }
         String filter = filterField.getText().trim().toLowerCase();
+        boolean transitive = includeTransitive.isSelected();
         Map<String, List<String>> dependents = reversed ? buildDependents() : Map.of();
 
         List<Module> modules = new ArrayList<>(model.modules());
@@ -94,17 +109,20 @@ class ModuleDependencyPanel extends JPanel {
             }
             shown++;
 
-            List<String> related = reversed
-                    ? new ArrayList<>(dependents.getOrDefault(module.path(), List.of()))
-                    : new ArrayList<>(module.dependencies());
-            related.sort(String::compareToIgnoreCase);
+            List<String> direct = sorted(reversed
+                    ? dependents.getOrDefault(module.path(), List.of())
+                    : module.dependencies());
+            List<String> transitiveOnly = transitive
+                    ? sorted(minus(reachable(module.path(), dependents), direct, module.path()))
+                    : List.of();
 
             DefaultMutableTreeNode moduleNode = new DefaultMutableTreeNode(
-                    label(module) + "  " + arrow + " " + related.size() + " module(s)");
-            for (String path : related) {
-                Module other = model.module(path);
-                String text = other != null ? label(other) : path;
-                moduleNode.add(new DefaultMutableTreeNode(arrow + " " + text));
+                    label(module) + "  " + arrow + " " + (direct.size() + transitiveOnly.size()) + " module(s)");
+            for (String path : direct) {
+                moduleNode.add(new DefaultMutableTreeNode(new DependencyRef(arrow + " " + labelFor(path), false)));
+            }
+            for (String path : transitiveOnly) {
+                moduleNode.add(new DefaultMutableTreeNode(new DependencyRef(arrow + " " + labelFor(path), true)));
             }
             root.add(moduleNode);
         }
@@ -116,6 +134,17 @@ class ModuleDependencyPanel extends JPanel {
         tree.expandPath(new TreePath(root.getPath()));
     }
 
+    private Set<String> reachable(String path, Map<String, List<String>> dependents) {
+        return reversed
+                ? GraphClosure.reachable(path, p -> dependents.getOrDefault(p, List.of()))
+                : GraphClosure.reachable(path, this::directDependencies);
+    }
+
+    private Collection<String> directDependencies(String path) {
+        Module m = model.module(path);
+        return m != null ? m.dependencies() : List.of();
+    }
+
     /** Maps each module path to the paths of the modules that depend on it. */
     private Map<String, List<String>> buildDependents() {
         Map<String, List<String>> dependents = new LinkedHashMap<>();
@@ -125,6 +154,24 @@ class ModuleDependencyPanel extends JPanel {
             }
         }
         return dependents;
+    }
+
+    private static List<String> minus(Set<String> all, List<String> direct, String self) {
+        List<String> result = new ArrayList<>(all);
+        result.removeAll(direct);
+        result.remove(self);
+        return result;
+    }
+
+    private static List<String> sorted(Collection<String> paths) {
+        List<String> list = new ArrayList<>(paths);
+        list.sort(String::compareToIgnoreCase);
+        return list;
+    }
+
+    private String labelFor(String path) {
+        Module m = model.module(path);
+        return m != null ? label(m) : path;
     }
 
     private static String label(Module module) {

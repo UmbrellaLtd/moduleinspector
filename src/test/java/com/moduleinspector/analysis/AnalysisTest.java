@@ -140,6 +140,22 @@ class AnalysisTest {
     }
 
     @Test
+    void computesTransitiveSuccessorsAndPredecessors() {
+        // Component chain a -> b -> c.
+        ProjectModel model = model("a-api", "a-impl", "b-api", "b-impl", "c-api", "c-impl");
+        dep(model, "a-impl", "b-api");   // a -> b
+        dep(model, "b-impl", "c-api");   // b -> c
+
+        ComponentGraph graph = new ComponentGraphBuilder().build(model);
+
+        assertEquals(Set.of("b"), graph.successors("a"));
+        assertEquals(Set.of("b", "c"), graph.transitiveSuccessors("a"), "a reaches c through b");
+        assertEquals(Set.of("c"), graph.successors("b"));
+        assertEquals(Set.of("a", "b"), graph.transitivePredecessors("c"), "c is reached from a and b");
+        assertTrue(graph.transitiveSuccessors("c").isEmpty());
+    }
+
+    @Test
     void noCycleWhenDependenciesAreAcyclic() {
         ProjectModel model = model("core-api", "billing-impl");
         dep(model, "billing-impl", "core-api");   // billing -> core only
