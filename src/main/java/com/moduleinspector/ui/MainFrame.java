@@ -139,17 +139,17 @@ public class MainFrame extends JFrame {
         Set<String> testSourceSets = currentProject.scanOptions().testSourceSets();
         currentProject.setScanOptions(new ScanOptions(
                 skipTestDepsItem.isSelected(), skipTestHelpersItem.isSelected(), testSourceSets));
-        configStore.save(appConfig);
+        configStore.saveProject(currentProject);
         inspect(currentProject);
     }
 
     private void importConfig() {
-        boolean configExists = configStore.configFile().toFile().exists();
+        boolean configExists = configStore.hasStoredProjects();
         ImportConfigDialog.open(this, configStore::parse, configExists, imported -> {
             appConfig.projects().clear();
             appConfig.projects().addAll(imported.projects());
             appConfig.setLastOpenedPath(imported.lastOpenedPath());
-            configStore.save(appConfig);
+            configStore.saveAll(appConfig);
             rebuildRecentMenu();
             status.setText("Configuration imported: " + appConfig.projects().size()
                     + " project(s). Open one from File → Open Recent.");
@@ -157,7 +157,7 @@ public class MainFrame extends JFrame {
     }
 
     private void viewConfig() {
-        ScrollableTextDialog.show(this, "Configuration — " + configStore.configFile(),
+        ScrollableTextDialog.show(this, "Configuration — " + configStore.baseDir(),
                 configStore.toJson(appConfig));
     }
 
@@ -170,7 +170,7 @@ public class MainFrame extends JFrame {
         if (edited != null) {
             currentProject.setScanOptions(new ScanOptions(
                     current.skipTestDependencies(), current.skipTestHelpers(), edited));
-            configStore.save(appConfig);
+            configStore.saveProject(currentProject);
             inspect(currentProject);
         }
     }
@@ -206,7 +206,8 @@ public class MainFrame extends JFrame {
             appConfig.put(config);
         }
         appConfig.setLastOpenedPath(rootPath);
-        configStore.save(appConfig);
+        configStore.saveProject(config);
+        configStore.saveLastOpened(rootPath);
         rebuildRecentMenu();
         inspect(config);
     }
@@ -278,7 +279,7 @@ public class MainFrame extends JFrame {
                 this, new LinkedHashSet<>(lastComponentNames), currentProject.ignoredComponents());
         if (edited != null) {
             currentProject.setIgnoredComponents(edited);
-            configStore.save(appConfig);
+            configStore.saveProject(currentProject);
             inspect(currentProject);
         }
     }
@@ -290,7 +291,7 @@ public class MainFrame extends JFrame {
         SuffixConfig edited = SuffixConfigDialog.edit(this, currentProject.suffixConfig());
         if (edited != null) {
             currentProject.setSuffixConfig(edited);
-            configStore.save(appConfig);
+            configStore.saveProject(currentProject);
             inspect(currentProject);
         }
     }

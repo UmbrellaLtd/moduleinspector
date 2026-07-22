@@ -41,7 +41,8 @@ memory, and analyses it.
 - **Scan options** (Options menu, on by default, persisted per project):
   - *Skip test dependencies* — ignore project deps declared under a test configuration;
   - *Skip test-helper modules* — exclude `testhelper`-role modules from the model.
-- **Per-project settings** (Project menu, persisted to `~/.moduleinspector/config.json`):
+- **Per-project settings** (Project menu, persisted under `~/.moduleinspector/projects/` as one
+  `<name>.config` file per project, with the root path in a separate `<name>.location.config`):
   - *Configure suffixes* — the suffix→role mappings (defaults: `api`, `impl`, `spi`,
     `domain`, `model`→domain, `testhelper`);
   - *Ignore components* — components excluded from cycle detection;
