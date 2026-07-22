@@ -4,15 +4,19 @@ import com.moduleinspector.config.SuffixConfig;
 import com.moduleinspector.model.ModuleRole;
 
 import javax.swing.DefaultCellEditor;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.util.ArrayList;
@@ -32,7 +36,26 @@ final class SuffixConfigDialog extends JDialog {
 
         JTable table = new JTable(tableModel);
         JComboBox<ModuleRole> roleEditor = new JComboBox<>(ModuleRole.values());
+        // Render roles by their display name (getName()) in both the drop-down and the cell.
+        roleEditor.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof ModuleRole role) {
+                    setText(role.getName());
+                }
+                return this;
+            }
+        });
         table.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(roleEditor));
+        table.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                setText(value instanceof ModuleRole role ? role.getName()
+                        : (value == null ? "" : value.toString()));
+            }
+        });
 
         JButton add = new JButton("Add");
         add.addActionListener(e -> tableModel.addRow());

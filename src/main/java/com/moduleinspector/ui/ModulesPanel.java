@@ -140,7 +140,7 @@ class ModulesPanel extends JPanel {
         sb.append("Module:     ").append(module.name()).append('\n');
         sb.append("Path:       ").append(module.path()).append('\n');
         sb.append("Component:  ").append(module.component()).append('\n');
-        sb.append("Role:       ").append(module.role()).append('\n');
+        sb.append("Role:       ").append(module.role().getName()).append('\n');
         sb.append("Directory:  ").append(module.directory()).append("\n\n");
 
         sb.append("Depends on (").append(module.dependencies().size()).append("):\n");
@@ -165,7 +165,7 @@ class ModulesPanel extends JPanel {
 
     private String roleSuffix(String path) {
         Module m = model.module(path);
-        return m != null ? " (" + m.role() + ")" : "";
+        return m != null ? " (" + m.role().getName() + ")" : "";
     }
 
     private List<String> dependentsOf(Module target) {
@@ -183,7 +183,7 @@ class ModulesPanel extends JPanel {
     private record ModuleRef(Module module) {
         @Override
         public String toString() {
-            return module.name() + "  [" + module.role() + "]";
+            return module.name() + "  [" + module.role().getName() + "]";
         }
     }
 }

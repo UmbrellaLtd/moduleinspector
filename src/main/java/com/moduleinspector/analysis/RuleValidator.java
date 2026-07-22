@@ -39,7 +39,7 @@ public final class RuleValidator {
                     Violation.Rule.IMPL_CONSUMED_ONLY_BY_TESTHELPER,
                     Violation.Severity.ERROR,
                     from.path(), to.path(),
-                    from.name() + " (" + from.role() + ") depends on impl module " + to.name()
+                    from.name() + " (" + from.role().getName() + ") depends on impl module " + to.name()
                             + "; only testhelper modules may depend on impl"));
         }
     }
@@ -50,7 +50,7 @@ public final class RuleValidator {
                     Violation.Rule.DOMAIN_DEPENDS_ONLY_ON_DOMAIN_OR_UTIL,
                     Violation.Severity.ERROR,
                     from.path(), to.path(),
-                    "domain module " + from.name() + " depends on " + to.name() + " (" + to.role()
+                    "domain module " + from.name() + " depends on " + to.name() + " (" + to.role().getName()
                             + "); domain may depend only on domain modules and low-level utilities"));
         }
     }
