@@ -17,7 +17,9 @@ memory, and analyses it.
   dependencies** view lists, for each module, the modules that depend on it. Both have a
   filter field that restricts the top-level modules by case-insensitive substring match, and
   an *Include transitive* checkbox (off by default) that additionally lists transitively
-  reached modules in italic (direct ones stay in normal font).
+  reached modules in italic (direct ones stay in normal font). Right-click a transitive
+  module and choose *Show transitive include paths* to list the routes by which it is
+  included (up to `DependencyPaths.MAX_PATHS`, with a note when there are more).
 - **Components** browser — components, their modules, and each module's dependencies and
   dependents, with a
   filter field that restricts the tree to modules whose name matches (case-insensitive

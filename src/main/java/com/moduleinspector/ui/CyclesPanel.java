@@ -5,28 +5,17 @@ import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.analysis.ModuleEdge;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.JTree;
-import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dialog;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Toolkit;
-import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -139,55 +128,9 @@ class CyclesPanel extends JPanel {
                     .append(moduleName(hop.toPath()))
                     .append('\n');
         }
-        String text = sb.toString().stripTrailing();
-
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setLineWrap(false);
-        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, area.getFont().getSize()));
-        area.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        JScrollPane scroll = new JScrollPane(area);
-        scroll.setPreferredSize(preferredViewport(area, text));
-
         String title = "Cycle: " + String.join(" → ", cycle.components())
                 + " → " + cycle.components().get(0);
-
-        Window owner = SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setResizable(true);
-        dialog.getContentPane().add(scroll, BorderLayout.CENTER);
-
-        JButton close = new JButton("Close");
-        close.addActionListener(e -> dialog.dispose());
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        south.add(close);
-        dialog.getContentPane().add(south, BorderLayout.SOUTH);
-
-        dialog.pack();
-        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        dialog.setSize(Math.min(dialog.getWidth(), (int) (screen.width * 0.9)),
-                Math.min(dialog.getHeight(), (int) (screen.height * 0.85)));
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
-    }
-
-    /**
-     * A viewport size that fits the widest line so no horizontal scrollbar appears, capped so the
-     * dialog stays within 90% of the screen width (and a sensible height).
-     */
-    private static Dimension preferredViewport(JTextArea area, String text) {
-        FontMetrics fm = area.getFontMetrics(area.getFont());
-        String[] lines = text.isEmpty() ? new String[]{""} : text.split("\n", -1);
-        int widest = 0;
-        for (String line : lines) {
-            widest = Math.max(widest, fm.stringWidth(line));
-        }
-        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        int maxWidth = (int) (screen.width * 0.9);
-        int maxHeight = (int) (screen.height * 0.8);
-        int width = Math.min(Math.max(widest + 60, 320), maxWidth); // +60: text insets + scrollbar room
-        int height = Math.min(lines.length * fm.getHeight() + 24, maxHeight);
-        return new Dimension(width, height);
+        ScrollableTextDialog.show(this, title, sb.toString().stripTrailing());
     }
 
     /** The module name is the last {@code :}-separated segment of the Gradle path. */

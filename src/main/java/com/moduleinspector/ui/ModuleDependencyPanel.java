@@ -1,5 +1,6 @@
 package com.moduleinspector.ui;
 
+import com.moduleinspector.analysis.DependencyPaths;
 import com.moduleinspector.analysis.GraphClosure;
 import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.model.Module;
@@ -9,7 +10,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JTree;
@@ -20,6 +23,8 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -46,6 +51,17 @@ class ModuleDependencyPanel extends JPanel {
         super(new BorderLayout());
         this.reversed = reversed;
         tree.setCellRenderer(new DependencyTreeCellRenderer());
+        tree.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                maybeShowContextMenu(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                maybeShowContextMenu(e);
+            }
+        });
 
         JButton clearButton = new JButton("Clear");
         clearButton.addActionListener(e -> filterField.setText(""));
@@ -122,7 +138,12 @@ class ModuleDependencyPanel extends JPanel {
                 moduleNode.add(new DefaultMutableTreeNode(new DependencyRef(arrow + " " + labelFor(path), false)));
             }
             for (String path : transitiveOnly) {
-                moduleNode.add(new DefaultMutableTreeNode(new DependencyRef(arrow + " " + labelFor(path), true)));
+                // The include path runs from the depender to the dependee (forward dependencies):
+                // forward view = top module -> transitive dep; reversed view = transitive dependent -> top module.
+                String from = reversed ? path : module.path();
+                String to = reversed ? module.path() : path;
+                moduleNode.add(new DefaultMutableTreeNode(
+                        new DependencyRef(arrow + " " + labelFor(path), true, from, to)));
             }
             root.add(moduleNode);
         }
@@ -132,6 +153,58 @@ class ModuleDependencyPanel extends JPanel {
 
         tree.setModel(new DefaultTreeModel(root));
         tree.expandPath(new TreePath(root.getPath()));
+    }
+
+    private void maybeShowContextMenu(MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        DependencyRef ref = refAt(e);
+        if (ref == null || !ref.hasPathInfo()) {
+            return; // only transitive module entries offer include paths
+        }
+        tree.setSelectionPath(tree.getPathForLocation(e.getX(), e.getY()));
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem item = new JMenuItem("Show transitive include paths");
+        item.addActionListener(a -> showIncludePaths(ref));
+        menu.add(item);
+        menu.show(tree, e.getX(), e.getY());
+    }
+
+    private DependencyRef refAt(MouseEvent e) {
+        TreePath path = tree.getPathForLocation(e.getX(), e.getY());
+        if (path != null
+                && path.getLastPathComponent() instanceof DefaultMutableTreeNode node
+                && node.getUserObject() instanceof DependencyRef ref) {
+            return ref;
+        }
+        return null;
+    }
+
+    private void showIncludePaths(DependencyRef ref) {
+        DependencyPaths.Result result =
+                DependencyPaths.find(ref.fromPath(), ref.toPath(), this::directDependencies);
+
+        StringBuilder sb = new StringBuilder();
+        for (List<String> path : result.paths()) {
+            List<String> names = new ArrayList<>();
+            for (String p : path) {
+                names.add(nameOf(p));
+            }
+            sb.append(String.join("  →  ", names)).append('\n');
+        }
+        if (result.truncated()) {
+            sb.append("\nOnly showing the first ").append(DependencyPaths.MAX_PATHS)
+                    .append(" of ").append(result.totalCount()).append(" paths.");
+        }
+
+        String title = "Transitive include paths: " + nameOf(ref.fromPath()) + " → " + nameOf(ref.toPath());
+        ScrollableTextDialog.show(this, title, sb.toString().stripTrailing());
+    }
+
+    private String nameOf(String path) {
+        Module m = model.module(path);
+        return m != null ? m.name() : path;
     }
 
     private Set<String> reachable(String path, Map<String, List<String>> dependents) {
