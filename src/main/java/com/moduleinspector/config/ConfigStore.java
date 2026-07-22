@@ -38,6 +38,11 @@ public final class ConfigStore {
         return configFile;
     }
 
+    /** Parses configuration JSON into an {@link AppConfig}; throws on malformed JSON. */
+    public AppConfig parse(String json) {
+        return GSON.fromJson(json, AppConfig.class);
+    }
+
     public AppConfig load() {
         if (!Files.isRegularFile(configFile)) {
             return new AppConfig();

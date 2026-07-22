@@ -106,10 +106,14 @@ public class MainFrame extends JFrame {
         configureItem.addActionListener(e -> configureSuffixes());
         ignoreComponentsItem.addActionListener(e -> configureIgnoredComponents());
         testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
+        JMenuItem importConfigItem = new JMenuItem("Import config…"); // always enabled
+        importConfigItem.addActionListener(e -> importConfig());
         project.add(rescanItem);
         project.add(configureItem);
         project.add(ignoreComponentsItem);
         project.add(testSourceSetsItem);
+        project.addSeparator();
+        project.add(importConfigItem);
 
         JMenu options = new JMenu("Options");
         skipTestDepsItem.addActionListener(e -> applyScanOptions());
@@ -134,6 +138,19 @@ public class MainFrame extends JFrame {
                 skipTestDepsItem.isSelected(), skipTestHelpersItem.isSelected(), testSourceSets));
         configStore.save(appConfig);
         inspect(currentProject);
+    }
+
+    private void importConfig() {
+        boolean configExists = configStore.configFile().toFile().exists();
+        ImportConfigDialog.open(this, configStore::parse, configExists, imported -> {
+            appConfig.projects().clear();
+            appConfig.projects().addAll(imported.projects());
+            appConfig.setLastOpenedPath(imported.lastOpenedPath());
+            configStore.save(appConfig);
+            rebuildRecentMenu();
+            status.setText("Configuration imported: " + appConfig.projects().size()
+                    + " project(s). Open one from File → Open Recent.");
+        });
     }
 
     private void configureTestSourceSets() {

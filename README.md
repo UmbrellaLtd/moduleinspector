@@ -48,6 +48,8 @@ memory, and analyses it.
   - *Test source sets* — source-set names whose configurations count as test
     (seeded with `test`; add e.g. `integrationTest` so `integrationTestImplementation`
     deps are treated as test dependencies).
+  - *Import config* — paste configuration JSON and save it (with an overwrite confirmation
+    when a configuration already exists).
 
 ## Requirements
 
