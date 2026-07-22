@@ -33,6 +33,11 @@ public final class DependencyPaths {
     private DependencyPaths() {
     }
 
+    /** Counts (without listing) the paths from {@code from} to {@code to} following {@code neighbors}. */
+    public static long count(String from, String to, Function<String, Collection<String>> neighbors) {
+        return countPaths(from, to, neighbors, new HashMap<>(), new HashSet<>());
+    }
+
     /** Finds the paths from {@code from} to {@code to} following {@code neighbors}. */
     public static Result find(String from, String to, Function<String, Collection<String>> neighbors) {
         List<List<String>> paths = new ArrayList<>();

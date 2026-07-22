@@ -142,8 +142,9 @@ class ModuleDependencyPanel extends JPanel {
                 // forward view = top module -> transitive dep; reversed view = transitive dependent -> top module.
                 String from = reversed ? path : module.path();
                 String to = reversed ? module.path() : path;
-                moduleNode.add(new DefaultMutableTreeNode(
-                        new DependencyRef(arrow + " " + labelFor(path), true, from, to)));
+                long pathCount = DependencyPaths.count(from, to, this::directDependencies);
+                String text = arrow + " " + labelFor(path) + " (" + pathCount + " paths)";
+                moduleNode.add(new DefaultMutableTreeNode(new DependencyRef(text, true, from, to)));
             }
             root.add(moduleNode);
         }
