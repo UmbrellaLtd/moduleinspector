@@ -75,7 +75,7 @@ class ViolationsPanel extends JPanel {
                 case 1 -> v.rule();
                 case 2 -> v.fromPath();
                 case 3 -> v.toPath();
-                case 4 -> v.message();
+                case 4 -> v.rule().getDescription();
                 default -> "";
             };
         }
