@@ -93,7 +93,7 @@ class ComponentGraphPanel extends JPanel {
             }
         }
 
-        String rootLabel = (reversed ? "Reversed component graph" : "Component graph") + " ("
+        String rootLabel = (reversed ? "Reversed component dependencies" : "Component dependencies") + " ("
                 + (filter.isEmpty()
                         ? components.size() + " components)"
                         : matching.size() + " of " + components.size() + " components)");

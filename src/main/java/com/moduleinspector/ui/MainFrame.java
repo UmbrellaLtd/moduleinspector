@@ -67,8 +67,8 @@ public class MainFrame extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Modules", modulesPanel);
-        tabs.addTab("Component graph", componentGraphPanel);
-        tabs.addTab("Reversed component graph", reversedComponentGraphPanel);
+        tabs.addTab("Component dependencies", componentGraphPanel);
+        tabs.addTab("Reversed component dependencies", reversedComponentGraphPanel);
         tabs.addTab("Cycles", cyclesPanel);
         tabs.addTab("Violations", violationsPanel);
         add(tabs, BorderLayout.CENTER);
