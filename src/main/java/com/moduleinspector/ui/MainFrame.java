@@ -66,7 +66,7 @@ public class MainFrame extends JFrame {
         setJMenuBar(buildMenuBar());
 
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Modules", modulesPanel);
+        tabs.addTab("Components", modulesPanel);
         tabs.addTab("Component dependencies", componentGraphPanel);
         tabs.addTab("Reversed component dependencies", reversedComponentGraphPanel);
         tabs.addTab("Cycles", cyclesPanel);
