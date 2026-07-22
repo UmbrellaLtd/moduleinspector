@@ -49,9 +49,14 @@ memory, and analyses it.
   - *Test source sets* — source-set names whose configurations count as test
     (seeded with `test`; add e.g. `integrationTest` so `integrationTestImplementation`
     deps are treated as test dependencies).
-  - *Import config* — paste configuration JSON and save it (with an overwrite confirmation
-    when a configuration already exists);
-  - *View config* — a read-only view of the current configuration JSON, with a Copy button.
+  - *Import config* — paste the current project's configuration JSON and save it (with an
+    overwrite confirmation); the imported name and root path are ignored — the open project's
+    name and location are kept;
+  - *View config* — a read-only view of the current project's configuration JSON, with a Copy
+    button.
+
+  *Import config* and *View config* act on the currently open project and are available only when
+  a project is open.
 
 ## Requirements
 

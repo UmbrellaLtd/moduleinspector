@@ -24,10 +24,8 @@ import java.awt.Dimension;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
@@ -55,6 +53,8 @@ public class MainFrame extends JFrame {
     private final JCheckBoxMenuItem skipTestHelpersItem =
             new JCheckBoxMenuItem("Skip test-helper modules", true);
     private final JMenuItem testSourceSetsItem = new JMenuItem("Test source sets…");
+    private final JMenuItem importConfigItem = new JMenuItem("Import config…");
+    private final JMenuItem viewConfigItem = new JMenuItem("View config…");
 
     private ProjectConfig currentProject;
     private final List<String> lastComponentNames = new ArrayList<>();
@@ -108,9 +108,7 @@ public class MainFrame extends JFrame {
         configureItem.addActionListener(e -> configureSuffixes());
         ignoreComponentsItem.addActionListener(e -> configureIgnoredComponents());
         testSourceSetsItem.addActionListener(e -> configureTestSourceSets());
-        JMenuItem importConfigItem = new JMenuItem("Import config…"); // always enabled
         importConfigItem.addActionListener(e -> importConfig());
-        JMenuItem viewConfigItem = new JMenuItem("View config…"); // always enabled
         viewConfigItem.addActionListener(e -> viewConfig());
         project.add(rescanItem);
         project.add(configureItem);
@@ -146,46 +144,25 @@ public class MainFrame extends JFrame {
     }
 
     private void importConfig() {
-        boolean configExists = configStore.hasStoredProjects();
-        // The imported name is ignored: keep the existing name per root path (captured now).
-        Map<String, String> existingNameByRoot = new HashMap<>();
-        for (ProjectConfig project : appConfig.projects()) {
-            existingNameByRoot.put(project.rootPath(), project.name());
+        if (currentProject == null) {
+            return;
         }
-        ImportConfigDialog.open(this, configStore::parse, configExists, imported -> {
-            appConfig.projects().clear();
-            for (ProjectConfig project : imported.projects()) {
-                String existing = existingNameByRoot.get(project.rootPath());
-                if (existing != null) {
-                    project.setName(existing);
-                } else {
-                    String derived = deriveName(project.rootPath());
-                    if (derived != null) {
-                        project.setName(derived);
-                    }
-                }
-                appConfig.projects().add(project);
-            }
-            appConfig.setLastOpenedPath(imported.lastOpenedPath());
-            configStore.saveAll(appConfig);
-            rebuildRecentMenu();
-            status.setText("Configuration imported: " + appConfig.projects().size()
-                    + " project(s). Open one from File → Open Recent.");
+        ImportConfigDialog.open(this, configStore::parseProject, true, imported -> {
+            // Apply the imported settings to the current project, keeping its name and root path.
+            currentProject.setSuffixConfig(imported.suffixConfig());
+            currentProject.setScanOptions(imported.scanOptions());
+            currentProject.setIgnoredComponents(imported.ignoredComponents());
+            configStore.saveProject(currentProject);
+            inspect(currentProject);
         });
     }
 
-    /** The project name derived from a root path (its last path segment). */
-    private static String deriveName(String rootPath) {
-        if (rootPath == null || rootPath.isBlank()) {
-            return null;
-        }
-        Path fileName = Path.of(rootPath).getFileName();
-        return fileName != null ? fileName.toString() : rootPath;
-    }
-
     private void viewConfig() {
-        ScrollableTextDialog.show(this, "Configuration — " + configStore.baseDir(),
-                configStore.toJson(appConfig));
+        if (currentProject == null) {
+            return;
+        }
+        ScrollableTextDialog.show(this, "Configuration — " + currentProject.name(),
+                configStore.toJson(currentProject));
     }
 
     private void configureTestSourceSets() {
@@ -296,6 +273,8 @@ public class MainFrame extends JFrame {
         skipTestDepsItem.setEnabled(enabled);
         skipTestHelpersItem.setEnabled(enabled);
         testSourceSetsItem.setEnabled(enabled);
+        importConfigItem.setEnabled(enabled);
+        viewConfigItem.setEnabled(enabled);
     }
 
     private void configureIgnoredComponents() {

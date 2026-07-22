@@ -2,7 +2,6 @@ package com.moduleinspector.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -72,16 +71,16 @@ public final class ConfigStore {
         return sb.toString();
     }
 
-    // --- aggregate JSON (used by View/Import config) ---
+    // --- single-project JSON (used by View/Import config) ---
 
-    /** Parses aggregate configuration JSON into an {@link AppConfig}; throws on malformed JSON. */
-    public AppConfig parse(String json) {
-        return GSON.fromJson(json, AppConfig.class);
+    /** Parses a single project's configuration JSON; throws on malformed JSON. */
+    public ProjectConfig parseProject(String json) {
+        return GSON.fromJson(json, ProjectConfig.class);
     }
 
-    /** Serialises the aggregate configuration to pretty-printed JSON (includes root paths). */
-    public String toJson(AppConfig config) {
-        return GSON.toJson(config) + "\n";
+    /** Serialises a single project's configuration to JSON (the same content as its .config file). */
+    public String toJson(ProjectConfig project) {
+        return GSON.toJson(project) + "\n";
     }
 
     /** Writes {@code content} to {@code file}, ensuring it ends with a trailing newline. */
@@ -153,9 +152,9 @@ public final class ConfigStore {
         try {
             Files.createDirectories(projectsDir);
             String key = sanitize(project.name());
-            JsonObject json = GSON.toJsonTree(project).getAsJsonObject();
-            json.remove("rootPath"); // the root path lives in the separate location file
-            writeText(projectsDir.resolve(key + CONFIG_SUFFIX), GSON.toJson(json));
+            // rootPath is transient, so it is not part of the serialised config; it goes to the
+            // separate location file instead.
+            writeText(projectsDir.resolve(key + CONFIG_SUFFIX), GSON.toJson(project));
             writeText(projectsDir.resolve(key + LOCATION_SUFFIX),
                     project.rootPath() == null ? "" : project.rootPath());
         } catch (IOException e) {
@@ -170,29 +169,5 @@ public final class ConfigStore {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to save last-opened path", e);
         }
-    }
-
-    /** Replaces all stored projects with those in {@code config} (used when importing). */
-    public void saveAll(AppConfig config) {
-        try {
-            if (Files.isDirectory(projectsDir)) {
-                try (DirectoryStream<Path> stream = Files.newDirectoryStream(projectsDir, "*" + CONFIG_SUFFIX)) {
-                    for (Path file : stream) {
-                        Files.deleteIfExists(file);
-                    }
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to clear existing project configs", e);
-        }
-        for (ProjectConfig project : config.projects()) {
-            saveProject(project);
-        }
-        saveLastOpened(config.lastOpenedPath());
-    }
-
-    /** Whether any project configuration is currently stored. */
-    public boolean hasStoredProjects() {
-        return !loadProjects().isEmpty();
     }
 }

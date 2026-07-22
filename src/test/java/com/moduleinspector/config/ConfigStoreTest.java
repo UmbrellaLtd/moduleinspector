@@ -29,7 +29,6 @@ class ConfigStoreTest {
         store.saveProject(project("demo", "/tmp/demo"));
         store.saveLastOpened("/tmp/demo");
 
-        // Config file (no root path) and location file (the root path) exist under projects/.
         Path configFile = dir.resolve("projects/demo.config");
         Path locationFile = dir.resolve("projects/demo.location.config");
         assertTrue(Files.isRegularFile(configFile));
@@ -62,19 +61,15 @@ class ConfigStoreTest {
     }
 
     @Test
-    void saveAllReplacesExistingProjects(@TempDir Path dir) {
+    void projectJsonExcludesRootPathAndRoundTrips(@TempDir Path dir) {
         ConfigStore store = new ConfigStore(dir);
-        store.saveProject(project("old", "/tmp/old"));
+        String json = store.toJson(project("demo", "/tmp/demo"));
+        assertFalse(json.contains("rootPath"), "serialised project config must not contain rootPath");
+        assertTrue(json.endsWith("\n"));
 
-        AppConfig fresh = new AppConfig();
-        fresh.put(project("new", "/tmp/new"));
-        fresh.setLastOpenedPath("/tmp/new");
-        store.saveAll(fresh);
-
-        AppConfig reloaded = store.load();
-        assertEquals(1, reloaded.projects().size());
-        assertNotNull(reloaded.findByRoot("/tmp/new"));
-        assertTrue(Files.notExists(dir.resolve("projects/old.config")));
+        ProjectConfig parsed = store.parseProject(json);
+        assertEquals("demo", parsed.name());
+        assertEquals(ModuleRole.API, parsed.suffixConfig().roleForSuffix("gateway"));
     }
 
     @Test
@@ -82,6 +77,5 @@ class ConfigStoreTest {
         AppConfig config = new ConfigStore(dir.resolve("nonexistent")).load();
         assertNotNull(config);
         assertEquals(0, config.projects().size());
-        assertFalse(new ConfigStore(dir.resolve("nonexistent")).hasStoredProjects());
     }
 }

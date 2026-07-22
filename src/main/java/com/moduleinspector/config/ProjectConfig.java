@@ -19,7 +19,9 @@ import java.util.Set;
 public final class ProjectConfig {
 
     private String name;
-    private String rootPath;
+    // The root path is not part of the stored config; it is kept separately (a *.location.config
+    // file) and only held at runtime, hence transient so it is never serialized.
+    private transient String rootPath;
     private Map<String, ModuleRole> suffixes;
     // Default to skipping test artifacts. The no-arg constructor below ensures these
     // initializers run under Gson, so configs persisted before these fields existed
