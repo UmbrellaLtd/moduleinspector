@@ -20,10 +20,10 @@ public final class Module {
     private final Path directory;
     private final String component;
     private final String suffix;
-    private final Role role;
+    private final ModuleRole role;
     private final Set<String> dependencies = new LinkedHashSet<>();
 
-    public Module(String path, String name, Path directory, String component, String suffix, Role role) {
+    public Module(String path, String name, Path directory, String component, String suffix, ModuleRole role) {
         this.path = path;
         this.name = name;
         this.directory = directory;
@@ -53,7 +53,7 @@ public final class Module {
         return suffix;
     }
 
-    public Role role() {
+    public ModuleRole role() {
         return role;
     }
 

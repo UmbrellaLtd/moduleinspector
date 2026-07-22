@@ -29,7 +29,7 @@ public final class Component {
     }
 
     /** Returns the modules in this component that play the given role. */
-    public List<Module> modulesWithRole(Role role) {
+    public List<Module> modulesWithRole(ModuleRole role) {
         List<Module> result = new ArrayList<>();
         for (Module module : modules) {
             if (module.role() == role) {

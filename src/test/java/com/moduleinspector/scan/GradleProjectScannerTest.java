@@ -4,7 +4,7 @@ import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 import org.junit.jupiter.api.Test;
 
 import java.net.URISyntaxException;
@@ -49,10 +49,10 @@ class GradleProjectScannerTest {
     @Test
     void assignsRolesFromSuffixes() throws Exception {
         ProjectModel model = scanSample();
-        assertEquals(Role.API, model.module(":core-api").role());
-        assertEquals(Role.IMPL, model.module(":core-impl").role());
-        assertEquals(Role.DOMAIN, model.module(":core-domain").role());
-        assertEquals(Role.UNKNOWN, model.module(":commons").role());
+        assertEquals(ModuleRole.API, model.module(":core-api").role());
+        assertEquals(ModuleRole.IMPL, model.module(":core-impl").role());
+        assertEquals(ModuleRole.DOMAIN, model.module(":core-domain").role());
+        assertEquals(ModuleRole.UNKNOWN, model.module(":commons").role());
     }
 
     @Test

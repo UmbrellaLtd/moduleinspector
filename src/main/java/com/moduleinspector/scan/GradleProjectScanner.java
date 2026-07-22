@@ -4,7 +4,7 @@ import com.moduleinspector.config.ScanOptions;
 import com.moduleinspector.config.SuffixConfig;
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,7 +46,7 @@ public final class GradleProjectScanner {
         for (String path : settingsParser.parse(settingsContent)) {
             String name = lastSegment(path);
             SuffixConfig.Naming naming = suffixConfig.naming(name);
-            if (options.skipTestHelpers() && naming.role() == Role.TESTHELPER) {
+            if (options.skipTestHelpers() && naming.role() == ModuleRole.TESTHELPER) {
                 continue;
             }
             Path dir = resolveDirectory(root, path);

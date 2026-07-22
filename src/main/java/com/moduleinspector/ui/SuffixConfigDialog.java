@@ -1,7 +1,7 @@
 package com.moduleinspector.ui;
 
 import com.moduleinspector.config.SuffixConfig;
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 
 import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
@@ -31,7 +31,7 @@ final class SuffixConfigDialog extends JDialog {
         this.tableModel = new SuffixTableModel(current);
 
         JTable table = new JTable(tableModel);
-        JComboBox<Role> roleEditor = new JComboBox<>(Role.values());
+        JComboBox<ModuleRole> roleEditor = new JComboBox<>(ModuleRole.values());
         table.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(roleEditor));
 
         JButton add = new JButton("Add");
@@ -94,7 +94,7 @@ final class SuffixConfigDialog extends JDialog {
     private static final class SuffixTableModel extends AbstractTableModel {
         private final String[] columns = {"Suffix", "Role"};
         private final List<String> suffixes = new ArrayList<>();
-        private final List<Role> roles = new ArrayList<>();
+        private final List<ModuleRole> roles = new ArrayList<>();
 
         SuffixTableModel(SuffixConfig config) {
             setFrom(config);
@@ -112,7 +112,7 @@ final class SuffixConfigDialog extends JDialog {
 
         void addRow() {
             suffixes.add("");
-            roles.add(Role.UNKNOWN);
+            roles.add(ModuleRole.UNKNOWN);
             fireTableRowsInserted(suffixes.size() - 1, suffixes.size() - 1);
         }
 
@@ -124,7 +124,7 @@ final class SuffixConfigDialog extends JDialog {
 
         /** Builds a config, or {@code null} if any suffix is blank or duplicated. */
         SuffixConfig build() {
-            Map<String, Role> map = new LinkedHashMap<>();
+            Map<String, ModuleRole> map = new LinkedHashMap<>();
             for (int i = 0; i < suffixes.size(); i++) {
                 String suffix = suffixes.get(i).trim();
                 if (suffix.isEmpty() || map.containsKey(suffix)) {
@@ -157,7 +157,7 @@ final class SuffixConfigDialog extends JDialog {
 
         @Override
         public Class<?> getColumnClass(int columnIndex) {
-            return columnIndex == 1 ? Role.class : String.class;
+            return columnIndex == 1 ? ModuleRole.class : String.class;
         }
 
         @Override
@@ -169,7 +169,7 @@ final class SuffixConfigDialog extends JDialog {
         public void setValueAt(Object value, int rowIndex, int columnIndex) {
             if (columnIndex == 0) {
                 suffixes.set(rowIndex, value == null ? "" : value.toString());
-            } else if (value instanceof Role role) {
+            } else if (value instanceof ModuleRole role) {
                 roles.set(rowIndex, role);
             }
             fireTableCellUpdated(rowIndex, columnIndex);

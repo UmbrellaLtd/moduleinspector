@@ -5,7 +5,7 @@ package com.moduleinspector.model;
  * from a module's suffix via the per-project suffix configuration; several
  * suffixes may map to the same role (e.g. {@code model} maps to {@link #DOMAIN}).
  */
-public enum Role {
+public enum ModuleRole {
     API,
     IMPL,
     SPI,

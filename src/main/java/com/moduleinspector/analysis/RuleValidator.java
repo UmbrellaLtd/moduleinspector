@@ -2,7 +2,7 @@ package com.moduleinspector.analysis;
 
 import com.moduleinspector.model.Module;
 import com.moduleinspector.model.ProjectModel;
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class RuleValidator {
     }
 
     private void checkImplConsumers(Module from, Module to, List<Violation> out) {
-        if (to.role() == Role.IMPL && from.role() != Role.TESTHELPER) {
+        if (to.role() == ModuleRole.IMPL && from.role() != ModuleRole.TESTHELPER) {
             out.add(new Violation(
                     Violation.Rule.IMPL_CONSUMED_ONLY_BY_TESTHELPER,
                     Violation.Severity.ERROR,
@@ -45,7 +45,7 @@ public final class RuleValidator {
     }
 
     private void checkDomainDependencies(Module from, Module to, List<Violation> out) {
-        if (from.role() == Role.DOMAIN && to.role() != Role.DOMAIN && to.role() != Role.UNKNOWN) {
+        if (from.role() == ModuleRole.DOMAIN && to.role() != ModuleRole.DOMAIN && to.role() != ModuleRole.UNKNOWN) {
             out.add(new Violation(
                     Violation.Rule.DOMAIN_DEPENDS_ONLY_ON_DOMAIN_OR_UTIL,
                     Violation.Severity.ERROR,

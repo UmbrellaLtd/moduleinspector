@@ -1,6 +1,6 @@
 package com.moduleinspector.config;
 
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,7 +18,7 @@ class ConfigStoreTest {
         AppConfig config = new AppConfig();
         ProjectConfig project = ProjectConfig.forNewProject("demo", "/tmp/demo");
         SuffixConfig sc = project.suffixConfig();
-        sc.mappings().put("gateway", Role.API);
+        sc.mappings().put("gateway", ModuleRole.API);
         project.setSuffixConfig(sc);
         config.put(project);
         config.setLastOpenedPath("/tmp/demo");
@@ -29,8 +29,8 @@ class ConfigStoreTest {
         ProjectConfig reloadedProject = reloaded.findByRoot("/tmp/demo");
         assertNotNull(reloadedProject);
         assertEquals("demo", reloadedProject.name());
-        assertEquals(Role.API, reloadedProject.suffixConfig().roleForSuffix("gateway"));
-        assertEquals(Role.DOMAIN, reloadedProject.suffixConfig().roleForSuffix("model"));
+        assertEquals(ModuleRole.API, reloadedProject.suffixConfig().roleForSuffix("gateway"));
+        assertEquals(ModuleRole.DOMAIN, reloadedProject.suffixConfig().roleForSuffix("model"));
     }
 
     @Test

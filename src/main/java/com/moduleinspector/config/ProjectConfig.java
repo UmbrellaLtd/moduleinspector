@@ -1,6 +1,6 @@
 package com.moduleinspector.config;
 
-import com.moduleinspector.model.Role;
+import com.moduleinspector.model.ModuleRole;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +20,7 @@ public final class ProjectConfig {
 
     private String name;
     private String rootPath;
-    private Map<String, Role> suffixes;
+    private Map<String, ModuleRole> suffixes;
     // Default to skipping test artifacts. The no-arg constructor below ensures these
     // initializers run under Gson, so configs persisted before these fields existed
     // load with the intended defaults.
