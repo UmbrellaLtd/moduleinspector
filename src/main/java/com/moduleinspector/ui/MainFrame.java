@@ -24,8 +24,10 @@ import java.awt.Dimension;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
@@ -145,15 +147,40 @@ public class MainFrame extends JFrame {
 
     private void importConfig() {
         boolean configExists = configStore.hasStoredProjects();
+        // The imported name is ignored: keep the existing name per root path (captured now).
+        Map<String, String> existingNameByRoot = new HashMap<>();
+        for (ProjectConfig project : appConfig.projects()) {
+            existingNameByRoot.put(project.rootPath(), project.name());
+        }
         ImportConfigDialog.open(this, configStore::parse, configExists, imported -> {
             appConfig.projects().clear();
-            appConfig.projects().addAll(imported.projects());
+            for (ProjectConfig project : imported.projects()) {
+                String existing = existingNameByRoot.get(project.rootPath());
+                if (existing != null) {
+                    project.setName(existing);
+                } else {
+                    String derived = deriveName(project.rootPath());
+                    if (derived != null) {
+                        project.setName(derived);
+                    }
+                }
+                appConfig.projects().add(project);
+            }
             appConfig.setLastOpenedPath(imported.lastOpenedPath());
             configStore.saveAll(appConfig);
             rebuildRecentMenu();
             status.setText("Configuration imported: " + appConfig.projects().size()
                     + " project(s). Open one from File → Open Recent.");
         });
+    }
+
+    /** The project name derived from a root path (its last path segment). */
+    private static String deriveName(String rootPath) {
+        if (rootPath == null || rootPath.isBlank()) {
+            return null;
+        }
+        Path fileName = Path.of(rootPath).getFileName();
+        return fileName != null ? fileName.toString() : rootPath;
     }
 
     private void viewConfig() {
