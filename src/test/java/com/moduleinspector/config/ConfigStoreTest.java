@@ -36,6 +36,10 @@ class ConfigStoreTest {
         assertTrue(Files.isRegularFile(locationFile));
         assertFalse(Files.readString(configFile).contains("rootPath"), "root path must not be in the config file");
         assertEquals("/tmp/demo", Files.readString(locationFile).trim());
+        // All configuration files end with a trailing newline.
+        assertTrue(Files.readString(configFile).endsWith("\n"));
+        assertTrue(Files.readString(locationFile).endsWith("\n"));
+        assertTrue(Files.readString(dir.resolve("last-opened.config")).endsWith("\n"));
 
         AppConfig reloaded = store.load();
         assertEquals("/tmp/demo", reloaded.lastOpenedPath());

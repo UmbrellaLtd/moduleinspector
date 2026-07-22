@@ -81,7 +81,13 @@ public final class ConfigStore {
 
     /** Serialises the aggregate configuration to pretty-printed JSON (includes root paths). */
     public String toJson(AppConfig config) {
-        return GSON.toJson(config);
+        return GSON.toJson(config) + "\n";
+    }
+
+    /** Writes {@code content} to {@code file}, ensuring it ends with a trailing newline. */
+    private static void writeText(Path file, String content) throws IOException {
+        String withNewline = content.endsWith("\n") ? content : content + "\n";
+        Files.writeString(file, withNewline, StandardCharsets.UTF_8);
     }
 
     // --- loading ---
@@ -149,9 +155,9 @@ public final class ConfigStore {
             String key = sanitize(project.name());
             JsonObject json = GSON.toJsonTree(project).getAsJsonObject();
             json.remove("rootPath"); // the root path lives in the separate location file
-            Files.writeString(projectsDir.resolve(key + CONFIG_SUFFIX), GSON.toJson(json), StandardCharsets.UTF_8);
-            Files.writeString(projectsDir.resolve(key + LOCATION_SUFFIX),
-                    project.rootPath() == null ? "" : project.rootPath(), StandardCharsets.UTF_8);
+            writeText(projectsDir.resolve(key + CONFIG_SUFFIX), GSON.toJson(json));
+            writeText(projectsDir.resolve(key + LOCATION_SUFFIX),
+                    project.rootPath() == null ? "" : project.rootPath());
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to save project " + project.name(), e);
         }
@@ -160,7 +166,7 @@ public final class ConfigStore {
     public void saveLastOpened(String rootPath) {
         try {
             Files.createDirectories(baseDir);
-            Files.writeString(lastOpenedFile, rootPath == null ? "" : rootPath, StandardCharsets.UTF_8);
+            writeText(lastOpenedFile, rootPath == null ? "" : rootPath);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to save last-opened path", e);
         }
