@@ -68,8 +68,8 @@ class ModuleDependencyPanel extends JPanel {
         includeTransitive.addActionListener(e -> rebuild());
 
         JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        east.add(includeTransitive);
         east.add(clearButton);
+        east.add(includeTransitive);
 
         JPanel filterBar = new JPanel(new BorderLayout(6, 0));
         filterBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
