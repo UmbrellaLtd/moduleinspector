@@ -13,6 +13,9 @@ memory, and analyses it.
 - **Scan** `settings.gradle(.kts)` and each `build.gradle(.kts)` (Groovy & Kotlin
   DSL, string `project(...)` refs and type-safe `projects.*` accessors). Only
   internal project dependencies are considered; external libraries are ignored.
+- **Module dependencies** — each module and the modules it depends on; a **Reversed module
+  dependencies** view lists, for each module, the modules that depend on it. Both have a
+  filter field that restricts the top-level modules by case-insensitive substring match.
 - **Components** browser — components, their modules, and each module's dependencies and
   dependents, with a
   filter field that restricts the tree to modules whose name matches (case-insensitive

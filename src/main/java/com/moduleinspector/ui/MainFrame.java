@@ -36,6 +36,8 @@ public class MainFrame extends JFrame {
     private final AppConfig appConfig;
     private final InspectionService inspectionService = new InspectionService();
 
+    private final ModuleDependencyPanel moduleDependencyPanel = new ModuleDependencyPanel(false);
+    private final ModuleDependencyPanel reversedModuleDependencyPanel = new ModuleDependencyPanel(true);
     private final ModulesPanel modulesPanel = new ModulesPanel();
     private final ComponentGraphPanel componentGraphPanel = new ComponentGraphPanel();
     private final ComponentGraphPanel reversedComponentGraphPanel = new ComponentGraphPanel(true);
@@ -66,6 +68,8 @@ public class MainFrame extends JFrame {
         setJMenuBar(buildMenuBar());
 
         JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Module dependencies", moduleDependencyPanel);
+        tabs.addTab("Reversed module dependencies", reversedModuleDependencyPanel);
         tabs.addTab("Components", modulesPanel);
         tabs.addTab("Component dependencies", componentGraphPanel);
         tabs.addTab("Reversed component dependencies", reversedComponentGraphPanel);
@@ -206,6 +210,8 @@ public class MainFrame extends JFrame {
                     lastComponentNames.clear();
                     inspection.model().components()
                             .forEach(c -> lastComponentNames.add(c.name()));
+                    moduleDependencyPanel.update(inspection);
+                    reversedModuleDependencyPanel.update(inspection);
                     modulesPanel.update(inspection);
                     componentGraphPanel.update(inspection);
                     reversedComponentGraphPanel.update(inspection);
