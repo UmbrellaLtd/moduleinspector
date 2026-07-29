@@ -37,3 +37,21 @@ application {
     // Safety net against "Can't create offscreen surface" under X pixmap pressure (see Main).
     applicationDefaultJvmArgs = listOf("-Dsun.java2d.pmoffscreen=false")
 }
+
+// A single runnable jar bundling the runtime dependencies: java -jar moduleinspector-<version>-all.jar
+tasks.register<Jar>("fatJar") {
+    group = "build"
+    description = "Builds a runnable jar bundling all runtime dependencies."
+    archiveClassifier = "all"
+    manifest {
+        attributes["Main-Class"] = application.mainClass.get()
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({
+        configurations.runtimeClasspath.get()
+            .filter { it.name.endsWith(".jar") }
+            .map { zipTree(it) }
+    })
+}

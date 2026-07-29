@@ -65,11 +65,17 @@ memory, and analyses it.
 ## Build & run
 
 ```bash
+./build.sh                                 # run the tests and build a runnable jar
 ./gradlew run                              # launch the UI
 ./gradlew run --args="/path/to/project"    # launch and open a project immediately
 ./gradlew test                             # run the test suite
+./gradlew fatJar                           # build build/libs/moduleinspector-<version>-all.jar
 ./gradlew installDist                      # produce a runnable distribution under build/install
 ```
+
+`build.sh` runs the test suite and produces a single runnable jar at
+`build/libs/moduleinspector-<version>-all.jar` — run it with
+`java -jar build/libs/moduleinspector-<version>-all.jar`.
 
 ## Notes / current limitations
 
