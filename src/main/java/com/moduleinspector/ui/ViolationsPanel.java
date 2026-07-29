@@ -4,6 +4,7 @@ import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.analysis.Violation;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -13,6 +14,8 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,8 +31,39 @@ class ViolationsPanel extends JPanel {
         super(new BorderLayout());
         summary.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
-        add(summary, BorderLayout.NORTH);
+
+        JButton copyButton = new JButton("Copy to tab separated");
+        copyButton.addActionListener(e -> copyTableAsTabSeparated());
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(summary, BorderLayout.CENTER);
+        top.add(copyButton, BorderLayout.EAST);
+
+        add(top, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
+    }
+
+    /** Copies the table (header row + all rows, in the current order) to the clipboard as TSV. */
+    private void copyTableAsTabSeparated() {
+        StringBuilder sb = new StringBuilder();
+        int columns = table.getColumnCount();
+        for (int c = 0; c < columns; c++) {
+            if (c > 0) {
+                sb.append('\t');
+            }
+            sb.append(table.getColumnName(c));
+        }
+        sb.append('\n');
+        for (int r = 0; r < table.getRowCount(); r++) {
+            for (int c = 0; c < columns; c++) {
+                if (c > 0) {
+                    sb.append('\t');
+                }
+                Object value = table.getValueAt(r, c);
+                sb.append(value == null ? "" : value.toString());
+            }
+            sb.append('\n');
+        }
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(sb.toString()), null);
     }
 
     void update(Inspection inspection) {
