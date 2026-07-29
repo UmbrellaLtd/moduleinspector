@@ -104,10 +104,11 @@ class CyclesPanel extends JPanel {
                     + "  Double-click a cycle for details." + ignoredNote);
             summary.setForeground(Color.RED.darker());
             for (Cycle cycle : cycles) {
-                String label = String.join(", ", hopDescriptions(cycle));
-                DefaultMutableTreeNode cycleNode = new DefaultMutableTreeNode(new CycleRef(cycle, label));
-                for (ModuleEdge edge : cycle.edges()) {
-                    cycleNode.add(new DefaultMutableTreeNode(edge.toString()));
+                List<String> hops = hopDescriptions(cycle);
+                DefaultMutableTreeNode cycleNode =
+                        new DefaultMutableTreeNode(new CycleRef(cycle, String.join(", ", hops)));
+                for (String hop : hops) {
+                    cycleNode.add(new DefaultMutableTreeNode(hop));
                 }
                 root.add(cycleNode);
             }
