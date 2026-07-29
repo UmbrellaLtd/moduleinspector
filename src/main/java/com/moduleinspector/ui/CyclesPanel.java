@@ -18,6 +18,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -102,10 +103,8 @@ class CyclesPanel extends JPanel {
             summary.setText(cycles.size() + " component-level cycle(s) found — these should be broken."
                     + "  Double-click a cycle for details." + ignoredNote);
             summary.setForeground(Color.RED.darker());
-            int i = 1;
             for (Cycle cycle : cycles) {
-                String label = "Cycle " + i++ + ": " + String.join(" ↔ ", cycle.components())
-                        + "  (" + cycle.size() + " components)";
+                String label = String.join(", ", hopDescriptions(cycle));
                 DefaultMutableTreeNode cycleNode = new DefaultMutableTreeNode(new CycleRef(cycle, label));
                 for (ModuleEdge edge : cycle.edges()) {
                     cycleNode.add(new DefaultMutableTreeNode(edge.toString()));
@@ -120,17 +119,19 @@ class CyclesPanel extends JPanel {
     }
 
     private void showCyclePopup(Cycle cycle) {
-        List<ModuleEdge> hops = cycle.path().isEmpty() ? cycle.edges() : cycle.path();
-        StringBuilder sb = new StringBuilder();
-        for (ModuleEdge hop : hops) {
-            sb.append(moduleName(hop.fromPath()))
-                    .append(" depends on ")
-                    .append(moduleName(hop.toPath()))
-                    .append('\n');
-        }
         String title = "Cycle: " + String.join(" → ", cycle.components())
                 + " → " + cycle.components().get(0);
-        ScrollableTextDialog.show(this, title, sb.toString().stripTrailing());
+        ScrollableTextDialog.show(this, title, String.join("\n", hopDescriptions(cycle)));
+    }
+
+    /** One "X depends on Y" description per hop of the cycle's representative path. */
+    private List<String> hopDescriptions(Cycle cycle) {
+        List<ModuleEdge> hops = cycle.path().isEmpty() ? cycle.edges() : cycle.path();
+        List<String> descriptions = new ArrayList<>();
+        for (ModuleEdge hop : hops) {
+            descriptions.add(moduleName(hop.fromPath()) + " depends on " + moduleName(hop.toPath()));
+        }
+        return descriptions;
     }
 
     /** The module name is the last {@code :}-separated segment of the Gradle path. */
