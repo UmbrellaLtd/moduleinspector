@@ -1,5 +1,6 @@
 package com.moduleinspector.ui;
 
+import com.moduleinspector.analysis.ComponentGraph;
 import com.moduleinspector.analysis.Inspection;
 import com.moduleinspector.model.Component;
 import com.moduleinspector.model.Module;
@@ -22,7 +23,9 @@ import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Browses components and their modules; shows dependencies and dependents of the selection.
@@ -35,6 +38,7 @@ class ModulesPanel extends JPanel {
     private final JTextArea details = new JTextArea();
     private final JTextField filterField = new JTextField();
     private ProjectModel model;
+    private ComponentGraph componentGraph;
 
     ModulesPanel() {
         super(new BorderLayout());
@@ -77,6 +81,7 @@ class ModulesPanel extends JPanel {
 
     void update(Inspection inspection) {
         this.model = inspection.model();
+        this.componentGraph = inspection.componentGraph();
         rebuildTree();
         details.setText("");
     }
@@ -107,7 +112,7 @@ class ModulesPanel extends JPanel {
             }
             shownModules += matching.size();
             DefaultMutableTreeNode compNode = new DefaultMutableTreeNode(
-                    component.name() + " (" + matching.size() + ")");
+                    new ComponentRef(component.name(), matching.size()));
             for (Module module : matching) {
                 compNode.add(new DefaultMutableTreeNode(new ModuleRef(module)));
             }
@@ -132,10 +137,17 @@ class ModulesPanel extends JPanel {
 
     private void showDetails() {
         DefaultMutableTreeNode node = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
-        if (node == null || !(node.getUserObject() instanceof ModuleRef ref) || model == null) {
+        if (node == null || model == null) {
             return;
         }
-        Module module = ref.module();
+        if (node.getUserObject() instanceof ModuleRef ref) {
+            showModuleDetails(ref.module());
+        } else if (node.getUserObject() instanceof ComponentRef comp) {
+            showComponentDetails(comp.name());
+        }
+    }
+
+    private void showModuleDetails(Module module) {
         StringBuilder sb = new StringBuilder();
         sb.append("Module:     ").append(module.name()).append('\n');
         sb.append("Path:       ").append(module.path()).append('\n');
@@ -163,6 +175,61 @@ class ModulesPanel extends JPanel {
         details.setCaretPosition(0);
     }
 
+    private void showComponentDetails(String componentName) {
+        Component component = model.component(componentName);
+        if (component == null) {
+            return;
+        }
+        List<Module> modules = new ArrayList<>(component.modules());
+        modules.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Component:  ").append(componentName).append("\n\n");
+        sb.append("Modules (").append(modules.size()).append("):\n");
+        for (Module module : modules) {
+            sb.append("  * ").append(module.name()).append(" [").append(module.role().getName()).append("]\n");
+        }
+
+        // Union of the modules' dependencies, excluding dependencies within this component.
+        List<Module> deps = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Module module : modules) {
+            for (String dep : module.dependencies()) {
+                Module target = model.module(dep);
+                if (target != null && !target.component().equals(componentName) && seen.add(dep)) {
+                    deps.add(target);
+                }
+            }
+        }
+        deps.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+        sb.append("\nDepends on (union of module dependencies, ").append(deps.size()).append("):\n");
+        if (deps.isEmpty()) {
+            sb.append("  (none)\n");
+        } else {
+            for (Module target : deps) {
+                sb.append("  → ").append(target.name()).append(" [").append(target.role().getName())
+                        .append("]  (").append(target.component()).append(")\n");
+            }
+        }
+
+        // Components that depend on this component (reverse component dependencies).
+        List<String> dependents = componentGraph == null
+                ? new ArrayList<>()
+                : new ArrayList<>(componentGraph.predecessors(componentName));
+        dependents.sort(String::compareToIgnoreCase);
+        sb.append("\nDepended on by component(s) (").append(dependents.size()).append("):\n");
+        if (dependents.isEmpty()) {
+            sb.append("  (none)\n");
+        } else {
+            for (String other : dependents) {
+                sb.append("  ← ").append(other).append('\n');
+            }
+        }
+
+        details.setText(sb.toString());
+        details.setCaretPosition(0);
+    }
+
     private String roleSuffix(String path) {
         Module m = model.module(path);
         return m != null ? " (" + m.role().getName() + ")" : "";
@@ -177,6 +244,14 @@ class ModulesPanel extends JPanel {
         }
         result.sort(String::compareTo);
         return result;
+    }
+
+    /** Tree user-object for a component node: renders "name (count)", carries the component name. */
+    private record ComponentRef(String name, int shownModules) {
+        @Override
+        public String toString() {
+            return name + " (" + shownModules + ")";
+        }
     }
 
     /** Wrapper so a tree node can render a module by name while keeping the model reference. */
