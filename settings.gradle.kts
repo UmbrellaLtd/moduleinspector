@@ -1,1 +1,1 @@
-rootProject.name = "moduleinspector"
+rootProject.name = "componentinspector"

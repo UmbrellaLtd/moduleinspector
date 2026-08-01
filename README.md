@@ -1,4 +1,4 @@
-# Module Inspector
+# Component Inspector
 
 A standalone Swing application for inspecting the internal structure of another
 application built from many Gradle projects.
@@ -41,7 +41,7 @@ memory, and analyses it.
 - **Scan options** (Options menu, on by default, persisted per project):
   - *Skip test dependencies* — ignore project deps declared under a test configuration;
   - *Skip test-helper modules* — exclude `testhelper`-role modules from the model.
-- **Per-project settings** (Project menu, persisted under `~/.moduleinspector/projects/` as one
+- **Per-project settings** (Project menu, persisted under `~/.componentinspector/projects/` as one
   `<name>.config` file per project, with the root path in a separate `<name>.location.config`):
   - *Configure suffixes* — the suffix→role mappings (defaults: `api`, `impl`, `spi`,
     `domain`, `model`→domain, `testhelper`);
@@ -69,13 +69,13 @@ memory, and analyses it.
 ./gradlew run                              # launch the UI
 ./gradlew run --args="/path/to/project"    # launch and open a project immediately
 ./gradlew test                             # run the test suite
-./gradlew fatJar                           # build build/libs/moduleinspector-<version>-all.jar
+./gradlew fatJar                           # build build/libs/componentinspector-<version>-all.jar
 ./gradlew installDist                      # produce a runnable distribution under build/install
 ```
 
 `build.sh` runs the test suite and produces a single runnable jar at
-`build/libs/moduleinspector-<version>-all.jar` — run it with
-`java -jar build/libs/moduleinspector-<version>-all.jar`.
+`build/libs/componentinspector-<version>-all.jar` — run it with
+`java -jar build/libs/componentinspector-<version>-all.jar`.
 
 ## Notes / current limitations
 

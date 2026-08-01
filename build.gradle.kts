@@ -3,7 +3,7 @@ plugins {
     idea
 }
 
-group = "com.moduleinspector"
+group = "com.componentinspector"
 version = "0.1.0"
 
 repositories {
@@ -33,12 +33,12 @@ testing {
 }
 
 application {
-    mainClass = "com.moduleinspector.Main"
+    mainClass = "com.componentinspector.Main"
     // Safety net against "Can't create offscreen surface" under X pixmap pressure (see Main).
     applicationDefaultJvmArgs = listOf("-Dsun.java2d.pmoffscreen=false")
 }
 
-// A single runnable jar bundling the runtime dependencies: java -jar moduleinspector-<version>-all.jar
+// A single runnable jar bundling the runtime dependencies: java -jar componentinspector-<version>-all.jar
 tasks.register<Jar>("fatJar") {
     group = "build"
     description = "Builds a runnable jar bundling all runtime dependencies."

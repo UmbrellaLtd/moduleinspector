@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Builds Module Inspector: runs the test suite and produces a runnable jar
-# (build/libs/moduleinspector-<version>-all.jar). Any failing test aborts the build.
+# Builds Component Inspector: runs the test suite and produces a runnable jar
+# (build/libs/componentinspector-<version>-all.jar). Any failing test aborts the build.
 #
 set -euo pipefail
 cd "$(dirname "$0")"
